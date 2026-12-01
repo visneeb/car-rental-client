@@ -1,4 +1,3 @@
-import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -24,12 +23,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      // InitColorSchemeScript adds the light/dark class before React hydrates.
+      // next-themes adds the light/dark class before React hydrates.
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
-        {/* Applies the saved light/dark choice before first paint, so there's no flash. */}
-        <InitColorSchemeScript attribute="class" />
+      <body className="flex min-h-full flex-col">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>
