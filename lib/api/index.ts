@@ -1,0 +1,6 @@
+// Public surface of the API layer; the axios instance and token handling stay internal.
+export { auth } from "./auth";
+export { users } from "./users";
+export { permissions } from "./permissions";
+export { errorMessage, fieldErrors } from "./errors";
+export type * from "./types";
