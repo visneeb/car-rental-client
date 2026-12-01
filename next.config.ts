@@ -3,7 +3,7 @@ import { API_URL } from "./config/api";
 
 const isDev = process.env.NODE_ENV === "development";
 
-// No nonces, so pages stay static: inline scripts (Next) and inline styles (MUI/Emotion)
+// No nonces, so pages stay static: inline scripts (Next, next-themes) and inline styles (Radix, sonner)
 // need 'unsafe-inline'. 'unsafe-eval' is only for React's dev tooling.
 // upgrade-insecure-requests is left out: it would rewrite an http API URL (local dev/start) to https.
 const csp = [
