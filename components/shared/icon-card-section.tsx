@@ -30,38 +30,41 @@ export function IconCardSection({
         {title}
       </h2>
       <ul className={gridClass}>
-        {items.map(({ title, blurb, icon: Icon, href }) => {
-          const content = (
-            <>
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
-                <Icon className="size-6" aria-hidden />
-              </span>
-              <div>
-                <p className="font-medium">{title}</p>
-                <p className="text-sm text-muted-foreground">{blurb}</p>
-              </div>
-            </>
-          );
-          return (
-            <li key={href ?? title}>
-              {href ? (
-                <Link
-                  href={href}
-                  className={cn(
-                    cardClass,
-                    "h-full outline-none transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                  )}
-                >
-                  {content}
-                </Link>
-              ) : (
-                <div className={cn(cardClass, "h-full")}>{content}</div>
-              )}
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <li key={item.href ?? item.title}>
+            <IconCard {...item} />
+          </li>
+        ))}
       </ul>
     </section>
+  );
+}
+
+/** One icon card; a link when `href` is given. Usable on its own. */
+export function IconCard({ title, blurb, icon: Icon, href }: IconCardItem) {
+  const content = (
+    <>
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+        <Icon className="size-6" aria-hidden />
+      </span>
+      <div>
+        <p className="font-medium">{title}</p>
+        <p className="text-sm text-muted-foreground">{blurb}</p>
+      </div>
+    </>
+  );
+  return href ? (
+    <Link
+      href={href}
+      className={cn(
+        cardClass,
+        "h-full outline-none transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+      )}
+    >
+      {content}
+    </Link>
+  ) : (
+    <div className={cn(cardClass, "h-full")}>{content}</div>
   );
 }
 
