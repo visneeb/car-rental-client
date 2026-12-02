@@ -51,6 +51,67 @@ export interface RoleWithPermissions {
   permissions: string[];
 }
 
+// Mirrors toCarSummary() in server/src/modules/cars/car.service.ts (fields the UI uses).
+export interface CarSummary {
+  id: string;
+  brand: string;
+  model: string;
+  year: number;
+  category: string;
+  transmission: string;
+  fuelType: string;
+  seats: number;
+  imageUrl: string | null;
+  location: { city: string };
+  // Decimals may arrive as strings.
+  rate: { currencyCode: string; dailyRate: number | string };
+}
+
+// The parts of a JSON Schema object that lib/validate.ts reads.
+export interface JsonSchema {
+  required?: string[];
+  properties?: Record<
+    string,
+    {
+      type?: string;
+      minimum?: number;
+      maximum?: number;
+      maxLength?: number;
+      pattern?: string;
+      format?: string;
+    }
+  >;
+}
+
+export interface LocationSummary {
+  id: string;
+  name: string;
+  city: string;
+  country: { code: string; name: string };
+}
+
+// Mirrors createCarSchema in server/src/modules/cars/admin-car.validation.ts.
+export interface CreateCarInput {
+  locationId: string;
+  brand: string;
+  model: string;
+  year: number;
+  category: string;
+  transmission: string;
+  fuelType: string;
+  seats: number;
+  doors: number;
+  luggageCapacity?: number;
+  color?: string;
+  licensePlate: string;
+  mileageKm?: number;
+  features?: string[];
+  description?: string;
+  imageUrl?: string;
+  hourlyRate: string;
+  dailyRate: string;
+}
+
 /* Every endpoint wraps its payload as { data }. */
 export interface ApiResponse<T> {
   data: T;
