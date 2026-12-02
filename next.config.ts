@@ -10,7 +10,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
+  `img-src 'self' blob: data: ${new URL(API_URL).origin}${isDev ? " https://placehold.co" : ""}`,
   "font-src 'self'",
   `connect-src 'self' ${new URL(API_URL).origin}${isDev ? " ws:" : ""}`, // API calls; ws: for dev hot reload
   "object-src 'none'",
