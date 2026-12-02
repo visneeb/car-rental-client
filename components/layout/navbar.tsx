@@ -1,14 +1,23 @@
 "use client";
 
-import { CarFront, LogOut } from "lucide-react";
+import { CarFront, LogOut, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { NavLink } from "@/config/navigation";
 import { ROUTES } from "@/config/routes";
 import { auth } from "@/lib/api";
-import { homeFor, isActiveLink, linksForRoles } from "@/lib/navigation";
+import { isActiveLink, linksForRoles } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/providers/user-context";
 import { ThemeToggle } from "./theme-toggle";
@@ -26,48 +35,135 @@ export function Navbar() {
   }
 
   return (
-    <NavbarShell logoHref={homeFor(user)}>
-      <nav
-        aria-label="Main"
-        className="flex min-w-0 flex-1 gap-1 overflow-x-auto"
-      >
-        {links.map(({ href, label }) => {
-          const active = isActiveLink(href, pathname);
-          return (
-            <Button
-              key={href}
-              asChild
-              variant="ghost"
-              size="sm"
-              className={cn(
-                "rounded-full",
-                active
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground",
-              )}
-            >
-              <Link href={href} aria-current={active ? "page" : undefined}>
-                {label}
-              </Link>
-            </Button>
-          );
-        })}
-      </nav>
+    <NavbarShell logoHref={ROUTES.home}>
+      {/* md and up: links inline in the bar */}
+      <NavLinks
+        links={links}
+        pathname={pathname}
+        className="hidden min-w-0 flex-1 gap-1 md:flex"
+      />
+      <div className="flex-1 md:hidden" />
 
       <ThemeToggle />
-      <span className="hidden text-sm text-muted-foreground sm:inline">
+      <span className="hidden text-sm text-muted-foreground lg:inline">
         {user.email}
       </span>
       <Button
         variant="outline"
         size="sm"
         onClick={signOut}
-        className="rounded-full"
+        className="hidden rounded-full md:inline-flex"
       >
         <LogOut aria-hidden />
         Sign out
       </Button>
+
+      {/* Below md: everything else moves into a slide-in menu */}
+      <MobileMenu email={user.email} onSignOut={signOut}>
+        {(close) => (
+          <NavLinks
+            links={links}
+            pathname={pathname}
+            onNavigate={close}
+            className="flex flex-col gap-1"
+            itemClassName="h-10 justify-start px-4 text-base"
+          />
+        )}
+      </MobileMenu>
     </NavbarShell>
+  );
+}
+
+/** The role's links; the desktop bar and the mobile menu lay them out differently. */
+function NavLinks({
+  links,
+  pathname,
+  className,
+  itemClassName,
+  onNavigate,
+}: {
+  links: NavLink[];
+  pathname: string;
+  className?: string;
+  itemClassName?: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav aria-label="Main" className={className}>
+      {links.map(({ href, label }) => {
+        const active = isActiveLink(href, pathname);
+        return (
+          <Button
+            key={href}
+            asChild
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "rounded-full",
+              active
+                ? "bg-accent text-accent-foreground"
+                : "text-muted-foreground",
+              itemClassName,
+            )}
+          >
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              onClick={onNavigate}
+            >
+              {label}
+            </Link>
+          </Button>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Hamburger button + side panel, shown only below the md breakpoint. */
+function MobileMenu({
+  email,
+  onSignOut,
+  children,
+}: {
+  email: string;
+  onSignOut: () => void;
+  children: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Open menu"
+          className="rounded-full md:hidden"
+        >
+          <Menu aria-hidden />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="right" className="w-72 gap-0">
+        <SheetHeader className="border-b">
+          <SheetTitle>Menu</SheetTitle>
+          <SheetDescription className="truncate">{email}</SheetDescription>
+        </SheetHeader>
+        <div className="flex-1 overflow-y-auto p-3">
+          {children(() => setOpen(false))}
+        </div>
+        <div className="border-t p-4">
+          <Button
+            variant="outline"
+            onClick={onSignOut}
+            className="w-full rounded-full"
+          >
+            <LogOut aria-hidden />
+            Sign out
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -77,12 +173,16 @@ export function NavbarSkeleton() {
     <NavbarShell logoHref={ROUTES.home}>
       <div className="flex min-w-0 flex-1 gap-2">
         {["w-16", "w-24", "w-14"].map((width) => (
-          <Skeleton key={width} className={cn("h-8 rounded-full", width)} />
+          <Skeleton
+            key={width}
+            className={cn("hidden h-8 rounded-full md:block", width)}
+          />
         ))}
       </div>
       <ThemeToggle />
-      <Skeleton className="hidden h-4 w-40 sm:block" />
-      <Skeleton className="h-8 w-24 rounded-full" />
+      <Skeleton className="hidden h-4 w-40 lg:block" />
+      <Skeleton className="hidden h-8 w-24 rounded-full md:block" />
+      <Skeleton className="size-9 rounded-full md:hidden" />
     </NavbarShell>
   );
 }
