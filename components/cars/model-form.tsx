@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -9,11 +8,15 @@ import {
   toModelUpdate,
   validateModel,
 } from "@/components/cars/model-form-values";
+import {
+  FormHeader,
+  FormPage,
+  FormSection,
+} from "@/components/form/form-layout";
 import { Field } from "@/components/form/field";
-import { FormError } from "@/components/form/form-error";
 import { ImageUploadField } from "@/components/form/image-upload-field";
 import { SelectField } from "@/components/form/select-field";
-import { SubmitButton } from "@/components/form/submit-button";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/config/routes";
 import { useApiForm } from "@/hooks/use-api-form";
@@ -24,6 +27,7 @@ import {
   countries,
   errorMessage,
   type CarModel,
+  type Country,
 } from "@/lib/api";
 import { rulesFromJsonSchema, type Rule } from "@/lib/validate";
 
@@ -31,7 +35,7 @@ import { rulesFromJsonSchema, type Rule } from "@/lib/validate";
 export function ModelForm({ id }: { id?: string }) {
   const [loaded, setLoaded] = useState<{
     model?: CarModel;
-    currencies: string[];
+    countries: Country[];
     rules: Record<string, Rule[]>;
   } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -45,7 +49,7 @@ export function ModelForm({ id }: { id?: string }) {
       .then(([model, all, schema]) =>
         setLoaded({
           model,
-          currencies: [...new Set(all.map((c) => c.currencyCode))].sort(),
+          countries: all,
           rules: rulesFromJsonSchema(schema),
         }),
       )
@@ -71,16 +75,31 @@ export function ModelForm({ id }: { id?: string }) {
 // Separate component so the form's hooks only run once the data has loaded.
 function Form({
   model,
-  currencies,
+  countries: allCountries,
   rules,
 }: {
   model?: CarModel;
-  currencies: string[];
+  countries: Country[];
   rules: Record<string, Rule[]>;
 }) {
   const router = useRouter();
   const { categories, transmissions, fuelTypes } = useCarOptions();
   const priced = model?.rates.map((r) => r.currencyCode) ?? [];
+  const [added, setAdded] = useState<string[]>([]);
+  // Only currencies with a price are shown; the rest are picked from the dropdown.
+  const currencies = [...priced, ...added];
+  const currencyNames = new Intl.DisplayNames("en", { type: "currency" });
+  const usedBy = (currency: string) =>
+    allCountries
+      .filter((c) => c.currencyCode === currency)
+      .map((c) => c.name)
+      .join(", ");
+  const describe = (c: string) =>
+    [c, currencyNames.of(c), usedBy(c)].filter(Boolean).join(" · ");
+  const addable = [...new Set(allCountries.map((c) => c.currencyCode))]
+    .filter((c) => !currencies.includes(c))
+    .sort()
+    .map((c) => ({ value: c, label: describe(c) }));
 
   const { onSubmit, pending, error, fieldErrors } = useApiForm(
     async (v) => {
@@ -88,7 +107,7 @@ function Form({
       else await carModels.create(toModelInput(v, currencies));
       router.push(ROUTES.admin.cars);
     },
-    (v) => validateModel(v, rules, currencies, priced),
+    (v) => validateModel(v, rules, currencies),
   );
 
   const initial = model && modelToFormValues(model);
@@ -99,23 +118,22 @@ function Form({
   });
 
   return (
-    <form
+    <FormPage
       onSubmit={onSubmit}
       noValidate
-      className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6"
+      header={
+        <FormHeader
+          title={
+            model ? `Edit ${model.brand} ${model.model}` : "Add a car model"
+          }
+          hint={model && "Changes apply to every car of this model."}
+        />
+      }
+      error={error}
+      pending={pending}
+      submitLabel={model ? "Save changes" : "Add model"}
+      cancelHref={ROUTES.admin.cars}
     >
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {model ? `Edit ${model.brand} ${model.model}` : "Add a car model"}
-        </h1>
-        {model && (
-          <p className="text-sm text-muted-foreground">
-            Changes apply to every car of this model.
-          </p>
-        )}
-      </div>
-      <FormError error={error} />
-
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Brand" {...f("brand")} required />
         <Field label="Model" {...f("model")} required />
@@ -173,45 +191,59 @@ function Form({
       <Field
         label="Features"
         {...f("features")}
-        hint="Separate with commas, e.g. Bluetooth, A/C"
+        placeholder="Separate with commas, e.g. Bluetooth, A/C"
       />
       <Field label="Description" {...f("description")} multiline minRows={3} />
 
-      <fieldset className="grid gap-4">
-        <legend className="mb-2 font-medium">Prices</legend>
-        <p className="text-sm text-muted-foreground">
-          Fill in each currency where you rent this model. At least one is
-          needed.
-        </p>
+      <FormSection title="Prices">
         {currencies.map((c) => (
-          <div key={c} className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label={`Hourly rate (${c})`}
-              {...f(`hourlyRate.${c}`)}
-              inputMode="decimal"
-              required={priced.includes(c)}
-            />
-            <Field
-              label={`Daily rate (${c})`}
-              {...f(`dailyRate.${c}`)}
-              inputMode="decimal"
-              required={priced.includes(c)}
-            />
+          <div key={c} className="grid gap-3 rounded-xl border p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium">{describe(c)}</p>
+              {/* Saved prices can't be removed, only ones added just now. */}
+              {!priced.includes(c) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove ${c}`}
+                  onClick={() => setAdded((a) => a.filter((x) => x !== c))}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label={`Hourly rate (${c})`}
+                {...f(`hourlyRate.${c}`)}
+                inputMode="decimal"
+                required
+              />
+              <Field
+                label={`Daily rate (${c})`}
+                {...f(`dailyRate.${c}`)}
+                inputMode="decimal"
+                required
+              />
+            </div>
           </div>
         ))}
-      </fieldset>
-
-      <div className="flex flex-col gap-2 sm:flex-row-reverse">
-        <SubmitButton pending={pending}>
-          {model ? "Save changes" : "Add model"}
-        </SubmitButton>
-        <Link
-          href={ROUTES.admin.cars}
-          className="mt-2 inline-flex h-10 items-center justify-center rounded-full px-6 text-sm hover:bg-accent"
-        >
-          Cancel
-        </Link>
-      </div>
-    </form>
+        {addable.length > 0 && (
+          <SelectField
+            label="Add a currency"
+            name="addCurrency"
+            options={addable}
+            error={
+              currencies.length === 0 ? fieldErrors.addCurrency : undefined
+            }
+            onChange={(e) => {
+              const code = e.target.value; // read now: the select remounts and resets
+              setAdded((a) => [...a, code]);
+            }}
+          />
+        )}
+      </FormSection>
+    </FormPage>
   );
 }

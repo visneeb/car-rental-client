@@ -7,6 +7,7 @@ import {
   CarDeleteButton,
   CarStatusSetting,
 } from "@/components/cars/car-admin-actions";
+import { FormHeader, FormPage } from "@/components/form/form-layout";
 import { CarFormFields } from "@/components/cars/car-form-fields";
 import {
   carToFormValues,
@@ -14,8 +15,6 @@ import {
   toUpdateCarInput,
   validateCar,
 } from "@/components/cars/car-form";
-import { FormError } from "@/components/form/form-error";
-import { SubmitButton } from "@/components/form/submit-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/config/routes";
 import { useApiForm } from "@/hooks/use-api-form";
@@ -49,22 +48,24 @@ export default function EditCarPage() {
     );
   return (
     <>
-      <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-4 px-4 pt-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {car.brand} {car.model} · {car.licensePlate}
-          </h1>
-          <Link
-            href={ROUTES.admin.editModel(car.modelId)}
-            className="text-sm text-muted-foreground underline"
-          >
-            Edit model details, photo and price
-          </Link>
-        </div>
-        <div className="flex flex-wrap items-start gap-2">
-          <CarStatusSetting id={car.id} status={car.status} />
-          <CarDeleteButton id={car.id} />
-        </div>
+      <div className="mx-auto w-full max-w-3xl px-4 pt-6">
+        <FormHeader
+          title={`${car.brand} ${car.model} · ${car.licensePlate}`}
+          hint={
+            <Link
+              href={ROUTES.admin.editModel(car.modelId)}
+              className="underline"
+            >
+              Edit model details, photo and price
+            </Link>
+          }
+          actions={
+            <div className="flex flex-wrap items-start gap-2">
+              <CarStatusSetting id={car.id} status={car.status} />
+              <CarDeleteButton id={car.id} />
+            </div>
+          }
+        />
       </div>
       <EditCarForm car={car} />
     </>
@@ -87,28 +88,19 @@ function EditCarForm({ car }: { car: CarDetail }) {
   );
 
   return (
-    <form
+    <FormPage
       onSubmit={onSubmit}
       noValidate
-      className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6"
+      error={error}
+      pending={pending}
+      submitLabel="Save changes"
+      cancelHref={ROUTES.admin.cars}
     >
-      <FormError error={error} />
-
       <CarFormFields
         fieldErrors={fieldErrors}
         data={data}
         initial={carToFormValues(car)}
       />
-
-      <div className="flex flex-col gap-2 sm:flex-row-reverse">
-        <SubmitButton pending={pending}>Save changes</SubmitButton>
-        <Link
-          href={ROUTES.admin.cars}
-          className="mt-2 inline-flex h-10 items-center justify-center rounded-full px-6 text-sm hover:bg-accent"
-        >
-          Cancel
-        </Link>
-      </div>
-    </form>
+    </FormPage>
   );
 }

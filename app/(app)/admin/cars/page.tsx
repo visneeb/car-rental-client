@@ -46,9 +46,19 @@ export default function AdminCarsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Cars</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={ROUTES.admin.newCountry}>
+              <Plus /> Add country
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={ROUTES.admin.newLocation}>
+              <Plus /> Add branch
+            </Link>
+          </Button>
           <Button asChild variant="outline">
             <Link href={ROUTES.admin.newModel}>
               <Plus /> Add model

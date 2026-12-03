@@ -13,6 +13,8 @@ export const ROUTES = {
     editCar: (id: string) => `/admin/cars/${id}`,
     newModel: "/admin/cars/models/new",
     editModel: (id: string) => `/admin/cars/models/${id}`,
+    newCountry: "/admin/countries/new",
+    newLocation: "/admin/locations/new",
     bookings: "/admin/bookings",
     users: "/admin/users",
     roles: "/admin/roles",

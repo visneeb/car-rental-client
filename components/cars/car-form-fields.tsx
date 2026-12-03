@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { FormSection } from "@/components/form/form-layout";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { SelectField } from "@/components/form/select-field";
@@ -71,10 +72,11 @@ export function CarFormFields({
       </p>
 
       {unpriced && (
-        <fieldset className="grid gap-4 rounded-md border p-4 sm:grid-cols-2">
-          <legend className="px-1 text-sm font-medium">
-            {model.brand} {model.model} has no price in {currency} yet
-          </legend>
+        <FormSection
+          title={`${model.brand} ${model.model} has no price in ${currency} yet`}
+          hint="Set it here; it applies to every car of this model."
+          className="sm:grid-cols-2"
+        >
           <input type="hidden" name="priceCurrency" value={currency} />
           <Field
             label={`Hourly rate (${currency})`}
@@ -90,7 +92,7 @@ export function CarFormFields({
             inputMode="decimal"
             required
           />
-        </fieldset>
+        </FormSection>
       )}
     </>
   );

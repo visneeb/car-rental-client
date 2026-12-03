@@ -10,6 +10,8 @@ import type {
   Country,
   CreateCarModelInput,
   CreateCarInput,
+  CreateCountryInput,
+  CreateLocationInput,
   JsonSchema,
   LocationSummary,
   UpdateCarInput,
@@ -96,8 +98,16 @@ export const carModels = {
 
 export const countries = {
   list: () => unwrap(http.get<ApiResponse<Country[]>>("/countries")),
+
+  /* Needs the locations.manage permission. */
+  create: (body: CreateCountryInput) =>
+    unwrap(http.post<ApiResponse<{ id: string }>>("/admin/countries", body)),
 };
 
 export const locations = {
   list: () => unwrap(http.get<ApiResponse<LocationSummary[]>>("/locations")),
+
+  /* Needs the locations.manage permission. */
+  create: (body: CreateLocationInput) =>
+    unwrap(http.post<ApiResponse<{ id: string }>>("/admin/locations", body)),
 };

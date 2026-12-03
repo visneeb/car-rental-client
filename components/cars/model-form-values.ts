@@ -71,24 +71,19 @@ export function modelToFormValues(m: CarModel): Record<string, string> {
   );
 }
 
-/** A currency needs both prices or neither; already priced ones must stay filled (prices can't be removed). */
+/** Every currency shown needs both prices, and at least one must be shown. */
 export function validateModel(
   v: Record<string, string>,
   rules: Record<string, Rule[]>,
   currencies: string[],
-  priced: string[],
 ): Record<string, string> {
   // "rates" is checked here: the form has one input pair per currency instead.
   const fieldRules = Object.fromEntries(
     Object.entries(rules).filter(([name]) => name !== "rates"),
   );
-  const wanted = currencies.filter(
-    (c) => priced.includes(c) || rateKeys(c).some((k) => v[k]),
-  );
-  // Nothing priced at all: ask for the first currency.
-  if (wanted.length === 0 && currencies[0]) wanted.push(currencies[0]);
   return Object.assign(
     validate(v, fieldRules),
-    ...wanted.map((c) => rateErrors(v, rateKeys(c))),
+    currencies.length === 0 ? { addCurrency: "Add at least one price" } : {},
+    ...currencies.map((c) => rateErrors(v, rateKeys(c))),
   );
 }

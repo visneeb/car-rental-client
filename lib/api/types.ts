@@ -94,6 +94,19 @@ export interface Country {
   code: string;
   name: string;
   currencyCode: string;
+  defaultTimezone: string;
+}
+
+export type CreateCountryInput = Country;
+
+export interface CreateLocationInput {
+  countryCode: string;
+  code: string;
+  name: string;
+  city: string;
+  address: string;
+  timezone: string;
+  phone?: string;
 }
 
 // Price of a car model in one currency (decimals are sent and received as strings).
@@ -202,6 +215,36 @@ export type UpdateCarInput = Partial<
   color?: string | null;
   mileageKm?: number | null;
 };
+
+export type BookingStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "CANCELLED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "NO_SHOW";
+
+// A row of GET /admin/bookings (fields the UI uses; decimals may arrive as strings).
+export interface AdminBooking {
+  id: string;
+  bookingNumber: string;
+  status: BookingStatus;
+  car: { id: string; brand: string; model: string; licensePlate: string };
+  customer: { name: string; email: string; phone: string | null };
+  driverLicenseNumber: string | null;
+  driverLicenseCountry: string | null;
+  pickupLocation: { name: string };
+  returnLocation: { name: string };
+  pickupAt: string;
+  returnAt: string;
+  timezone: string;
+  currencyCode: string;
+  totalAmount: number | string;
+  customerNote: string | null;
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+}
 
 /* Every endpoint wraps its payload as { data }. */
 export interface ApiResponse<T> {
