@@ -1,16 +1,8 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { Popover } from "radix-ui";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 
 export interface FilterOption {
   value: string;
@@ -22,6 +14,8 @@ interface FilterChipsProps {
   value: string[];
   onChange: (value: string[]) => void;
   className?: string;
+  /** Accessible name of the chip group. */
+  label?: string;
 }
 
 // Multi-select chip filter with an "All" chip that clears the selection.
@@ -30,12 +24,17 @@ export function FilterChips({
   value,
   onChange,
   className,
+  label,
 }: FilterChipsProps) {
   const toggle = (v: string) =>
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 
   return (
-    <div role="group" className={`flex flex-wrap gap-2 ${className ?? ""}`}>
+    <div
+      role="group"
+      aria-label={label}
+      className={`flex flex-wrap gap-2 ${className ?? ""}`}
+    >
       <Button
         size="sm"
         variant={value.length === 0 ? "default" : "outline"}
@@ -62,37 +61,35 @@ export function FilterChips({
   );
 }
 
-// Inline chips on sm on mobile a "Filters" button opens them in a bottom sheet.
-export function ResponsiveFilterChips({
-  title = "Filters",
+// A button showing the filter name and current selection; the chips open in a dropdown.
+export function FilterDropdown({
+  title,
   ...props
-}: FilterChipsProps & { title?: string }) {
-  const count = props.value.length;
+}: FilterChipsProps & { title: string }) {
+  const selected = props.options.filter((o) => props.value.includes(o.value));
+  const summary =
+    selected.length > 1
+      ? `${selected.length} selected`
+      : (selected[0]?.label ?? "All");
   return (
-    <>
-      <FilterChips
-        {...props}
-        className={`hidden sm:flex ${props.className ?? ""}`}
-      />
-      <Sheet>
-        <SheetTrigger asChild>
-          <Button variant="outline" className="sm:hidden">
-            <SlidersHorizontal /> {title}
-            {count > 0 && ` (${count})`}
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>{title}</SheetTitle>
-          </SheetHeader>
-          <FilterChips {...props} className="px-4" />
-          <SheetFooter>
-            <SheetClose asChild>
-              <Button>Done</Button>
-            </SheetClose>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
-    </>
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <Button variant="outline">
+          <span className="text-muted-foreground">{title}:</span> {summary}
+          <ChevronDown aria-hidden />
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={4}
+          collisionPadding={16}
+          aria-label={title}
+          className="z-50 w-72 max-w-[calc(100vw-2rem)] rounded-md border bg-background p-3 shadow-md"
+        >
+          <FilterChips {...props} label={title} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

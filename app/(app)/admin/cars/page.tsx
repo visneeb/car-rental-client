@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/config/routes";
 import { CarCard, CarCardSkeleton } from "@/components/cars/car-card";
-import { ResponsiveFilterChips } from "@/components/shared/filter-chips";
+import { FilterDropdown } from "@/components/shared/filter-chips";
 import { SearchInput } from "@/components/shared/search-input";
 import { useCarOptions } from "@/hooks/use-car-options";
 import { cars as carsApi, errorMessage, type AdminCarSummary } from "@/lib/api";
@@ -35,7 +35,8 @@ export default function AdminCarsPage() {
   const shown = cars?.filter(
     (c) =>
       (categories.length === 0 || categories.includes(c.category)) &&
-      (statuses.length === 0 || statuses.includes(statusOf(c))) &&
+      // Deleted cars are hidden unless the "Deleted" status is picked.
+      (statuses.length === 0 ? !c.deletedAt : statuses.includes(statusOf(c))) &&
       `${c.brand} ${c.model} ${c.licensePlate}`.toLowerCase().includes(q),
   );
 
@@ -49,20 +50,20 @@ export default function AdminCarsPage() {
           </Link>
         </Button>
       </div>
-      <div className="flex flex-row items-center gap-2 sm:flex-col sm:items-start">
+      <div className="flex flex-wrap items-center gap-2">
         <SearchInput
           value={query}
           onChange={setQuery}
           placeholder="Search brand, model or plate..."
-          className="max-w-sm flex-1"
+          className="min-w-60 max-w-sm flex-1"
         />
-        <ResponsiveFilterChips
+        <FilterDropdown
           title="Status"
           options={[...statusOptions, DELETED]}
           value={statuses}
           onChange={setStatuses}
         />
-        <ResponsiveFilterChips
+        <FilterDropdown
           title="Category"
           options={categoryOptions}
           value={categories}

@@ -82,7 +82,7 @@ export function CarAdminActions({
         onClick={() => {
           if (
             !window.confirm(
-              "Delete this car? It will disappear from all lists.",
+              "Delete this car? It will be hidden from the car lists.",
             )
           )
             return;
