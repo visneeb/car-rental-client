@@ -3,13 +3,17 @@ import type {
   AdminCarSummary,
   ApiResponse,
   CarDetail,
+  CarModel,
   CarOptionLists,
   CarStatus,
   CarSummary,
+  Country,
+  CreateCarModelInput,
   CreateCarInput,
   JsonSchema,
   LocationSummary,
   UpdateCarInput,
+  UpdateCarModelInput,
 } from "./types";
 
 export const cars = {
@@ -38,7 +42,8 @@ export const cars = {
       )
     ).url,
 
-  /** Every car for admins, deleted ones included. First page only (pageSize max 100). */
+  /* Every car for admins, deleted ones included. First page only (pageSize max 100). */
+  // shortcut: the grouped list counts only these 100; load further pages when the fleet outgrows it.
   adminList: () =>
     unwrap(
       http.get<ApiResponse<AdminCarSummary[]>>("/admin/cars", {
@@ -60,14 +65,37 @@ export const cars = {
       ),
     ),
 
-  /** Soft delete; the server refuses while the car has active or upcoming bookings. */
+  /* Soft delete; the server refuses while the car has active or upcoming bookings. */
   remove: async (id: string) => {
     await http.delete(`/admin/cars/${id}`);
   },
 
-  /** Needs the cars.manage permission. */
+  /* Needs the cars.manage permission. */
   create: (body: CreateCarInput) =>
     unwrap(http.post<ApiResponse<{ id: string }>>("/admin/cars", body)),
+};
+
+export const carModels = {
+  list: () => unwrap(http.get<ApiResponse<CarModel[]>>("/admin/car-models")),
+
+  get: (id: string) =>
+    unwrap(http.get<ApiResponse<CarModel>>(`/admin/car-models/${id}`)),
+
+  createSchema: () =>
+    unwrap(http.get<ApiResponse<JsonSchema>>("/admin/car-models/schema")),
+
+  create: (body: CreateCarModelInput) =>
+    unwrap(http.post<ApiResponse<{ id: string }>>("/admin/car-models", body)),
+
+  /** Changes every car of this model. */
+  update: (id: string, body: UpdateCarModelInput) =>
+    unwrap(
+      http.patch<ApiResponse<{ id: string }>>(`/admin/car-models/${id}`, body),
+    ),
+};
+
+export const countries = {
+  list: () => unwrap(http.get<ApiResponse<Country[]>>("/countries")),
 };
 
 export const locations = {
