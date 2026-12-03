@@ -1,13 +1,4 @@
-import type { CreateCarInput } from "@/lib/api";
-
-export const TRANSMISSIONS = [
-  { value: "AUTOMATIC", label: "Automatic" },
-  { value: "MANUAL", label: "Manual" },
-];
-
-export const FUEL_TYPES = ["PETROL", "DIESEL", "HYBRID", "ELECTRIC"].map(
-  (v) => ({ value: v, label: v[0] + v.slice(1).toLowerCase() }),
-);
+import type { CarDetail, CreateCarInput, UpdateCarInput } from "@/lib/api";
 
 /* Form values are all strings; the server wants numbers and a features list. */
 export function toCreateCarInput(v: Record<string, string>): CreateCarInput {
@@ -35,4 +26,30 @@ export function toCreateCarInput(v: Record<string, string>): CreateCarInput {
     hourlyRate: v.hourlyRate ?? "",
     dailyRate: v.dailyRate ?? "",
   };
+}
+
+export function toUpdateCarInput(v: Record<string, string>): UpdateCarInput {
+  const create = toCreateCarInput(v);
+  return {
+    ...create,
+    luggageCapacity: create.luggageCapacity ?? 0,
+    features: create.features ?? [],
+    color: v.color ?? null,
+    mileageKm: create.mileageKm ?? null,
+    description: v.description ?? null,
+  };
+}
+
+/** Existing car as the form's string values, for the inputs' default values. */
+export function carToFormValues(car: CarDetail): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries({
+      ...car,
+      features: car.features.join(", "),
+      hourlyRate: car.rate?.hourlyRate,
+      dailyRate: car.rate?.dailyRate,
+    })
+      .filter(([, v]) => v !== null && v !== undefined)
+      .map(([k, v]) => [k, String(v)]),
+  );
 }

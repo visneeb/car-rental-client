@@ -8,6 +8,8 @@ export const ROUTES = {
   admin: {
     dashboard: "/admin",
     cars: "/admin/cars",
+    newCar: "/admin/cars/new",
+    editCar: (id: string) => `/admin/cars/${id}`,
     bookings: "/admin/bookings",
     users: "/admin/users",
     roles: "/admin/roles",

@@ -3,19 +3,25 @@
 import { Field } from "@/components/form/field";
 import { ImageUploadField } from "@/components/form/image-upload-field";
 import { SelectField } from "@/components/form/select-field";
-import { useCarCategories } from "@/hooks/use-car-categories";
+import { useCarOptions } from "@/hooks/use-car-options";
 import { cars } from "@/lib/api";
-import { FUEL_TYPES, TRANSMISSIONS } from "./car-form";
 
 export function CarFormFields({
   fieldErrors,
   places,
+  initial,
 }: {
   fieldErrors: Record<string, string>;
   places: { value: string; label: string }[];
+  /** Values to start from (edit form), keyed by field name; read once, when mounted. */
+  initial?: Record<string, string>;
 }) {
-  const categories = useCarCategories();
-  const f = (name: string) => ({ name, error: fieldErrors[name] });
+  const { categories, transmissions, fuelTypes } = useCarOptions();
+  const f = (name: string) => ({
+    name,
+    error: fieldErrors[name],
+    defaultValue: initial?.[name],
+  });
 
   return (
     <>
@@ -45,13 +51,13 @@ export function CarFormFields({
         <SelectField
           label="Transmission"
           {...f("transmission")}
-          options={TRANSMISSIONS}
+          options={transmissions}
           required
         />
         <SelectField
           label="Fuel type"
           {...f("fuelType")}
-          options={FUEL_TYPES}
+          options={fuelTypes}
           required
         />
         <Field
@@ -82,7 +88,9 @@ export function CarFormFields({
 
       <ImageUploadField
         label="Photo"
-        {...f("imageUrl")}
+        name="imageUrl"
+        error={fieldErrors.imageUrl}
+        initialUrl={initial?.imageUrl}
         upload={cars.uploadImage}
       />
 

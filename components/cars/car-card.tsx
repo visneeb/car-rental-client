@@ -1,30 +1,34 @@
+"use client";
+
 import { CarFront, Fuel, Settings2, Users } from "lucide-react";
 import Link from "next/link";
+import { Thumbnail } from "@/components/shared/thumbnail";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { categoryLabel } from "@/hooks/use-car-categories";
-import type { CarSummary } from "@/lib/api";
+import { enumLabel } from "@/hooks/use-car-options";
+import type { CarCardData } from "@/lib/api";
 
-const cap = (s: string) => s[0] + s.slice(1).toLowerCase();
-
-/** One car in a list; the whole card links to `href`. */
-export function CarCard({ car, href }: { car: CarSummary; href?: string }) {
+/** One car in a list; the whole card links to `href`. Shows a badge for deleted/maintenance/retired cars. */
+export function CarCard({ car, href }: { car: CarCardData; href?: string }) {
+  const deleted = !!car.deletedAt;
+  // Anything other than a normal available car gets a badge.
+  const note = deleted
+    ? "Deleted"
+    : car.status && car.status !== "AVAILABLE"
+      ? enumLabel(car.status)
+      : null;
   const body = (
-    <Card className="h-full gap-0 overflow-hidden py-0 transition-colors hover:bg-accent/50">
-      {car.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={car.imageUrl}
-          alt={`${car.brand} ${car.model}`}
-          loading="lazy"
-          className="aspect-video w-full object-cover"
-        />
-      ) : (
-        <div className="flex aspect-video items-center justify-center bg-muted text-muted-foreground">
-          <CarFront className="size-10" aria-hidden />
-        </div>
-      )}
+    <Card
+      className={`h-full gap-0 overflow-hidden py-0 transition-colors hover:bg-accent/50 ${deleted ? "opacity-60" : ""}`}
+    >
+      <Thumbnail
+        key={car.imageUrl}
+        url={car.imageUrl}
+        alt={`${car.brand} ${car.model}`}
+        className="aspect-video w-full"
+        fallback={<CarFront className="size-10" aria-hidden />}
+      />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -32,28 +36,40 @@ export function CarCard({ car, href }: { car: CarSummary; href?: string }) {
               {car.brand} {car.model}
             </p>
             <p className="text-sm text-muted-foreground">
-              {car.year} · {car.location.city}
+              {[car.year, car.location?.city, car.licensePlate]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </div>
-          <Badge variant="secondary">{categoryLabel(car.category)}</Badge>
+          <div className="flex flex-col items-end gap-1">
+            <Badge variant="secondary">{enumLabel(car.category)}</Badge>
+            {note && (
+              <Badge variant={deleted ? "destructive" : "outline"}>
+                {note}
+              </Badge>
+            )}
+          </div>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <li className="flex items-center gap-1">
             <Users className="size-4" aria-hidden /> {car.seats}
           </li>
           <li className="flex items-center gap-1">
-            <Settings2 className="size-4" aria-hidden /> {cap(car.transmission)}
+            <Settings2 className="size-4" aria-hidden />{" "}
+            {enumLabel(car.transmission)}
           </li>
           <li className="flex items-center gap-1">
-            <Fuel className="size-4" aria-hidden /> {cap(car.fuelType)}
+            <Fuel className="size-4" aria-hidden /> {enumLabel(car.fuelType)}
           </li>
         </ul>
-        <p className="mt-auto">
-          <span className="text-lg font-semibold">
-            {car.rate.currencyCode} {car.rate.dailyRate}
-          </span>
-          <span className="text-sm text-muted-foreground"> / day</span>
-        </p>
+        {car.rate && (
+          <p className="mt-auto">
+            <span className="text-lg font-semibold">
+              {car.rate.currencyCode} {car.rate.dailyRate}
+            </span>
+            <span className="text-sm text-muted-foreground"> / day</span>
+          </p>
+        )}
       </div>
     </Card>
   );
