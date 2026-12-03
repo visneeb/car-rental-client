@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { FormHeader } from "@/components/form/form-layout";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { SubmitButton } from "@/components/form/submit-button";
@@ -28,8 +29,7 @@ export default function ProfilePage() {
 
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">Profile</h1>
-      <p className="mt-1 text-muted-foreground">{user.email}</p>
+      <FormHeader title="Profile" hint={user.email} />
 
       <form
         onSubmit={onSubmit}
