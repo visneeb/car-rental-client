@@ -31,6 +31,7 @@ export function SelectField({
         )}
       </Label>
       <select
+        key={options.length}
         id={id}
         required={required}
         aria-invalid={!!error}

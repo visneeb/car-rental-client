@@ -2,6 +2,7 @@
 
 import { Loader2, Upload, X } from "lucide-react";
 import { useId, useState } from "react";
+import { Thumbnail } from "@/components/shared/thumbnail";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/api";
@@ -14,14 +15,17 @@ export function ImageUploadField({
   name,
   upload,
   error,
+  initialUrl = "",
 }: {
   label: string;
   name: string;
   upload: (file: File) => Promise<string>;
   error?: string;
+  /** Photo already saved (edit form). */
+  initialUrl?: string;
 }) {
   const id = useId();
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(initialUrl);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -52,10 +56,10 @@ export function ImageUploadField({
       <input type="hidden" name={name} value={url} />
       {url ? (
         <div className="flex items-center gap-3">
-          <img
-            src={url}
-            alt=""
-            className="h-20 w-32 rounded-md border object-cover"
+          <Thumbnail
+            key={url}
+            url={url}
+            className="h-20 w-32 rounded-md border"
           />
           <Button
             type="button"
