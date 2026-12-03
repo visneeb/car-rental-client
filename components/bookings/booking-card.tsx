@@ -6,6 +6,7 @@ import {
   Check,
   CircleCheck,
   Loader2,
+  TriangleAlert,
   UserX,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import {
   type AdminBooking,
   type BookingStatus,
 } from "@/lib/api";
+import { cn } from "cn";
 import { rules, validate } from "@/lib/validate";
 
 // Shown in the pick-up branch's timezone, whatever the admin's own is.
@@ -93,6 +95,9 @@ export function BookingCard({
   const [problem, setProblem] = useState<string | null>(null);
   const [openedAt] = useState(() => Date.now());
   const notStarted = new Date(b.pickupAt).getTime() > openedAt;
+  // Still waiting for a decision or a hand-over after the pick-up time.
+  const overdue =
+    !notStarted && (b.status === "PENDING" || b.status === "APPROVED");
 
   async function change(to: BookingStatus, reason?: string) {
     const updated = await bookings.setStatus(b.id, to, reason);
@@ -127,13 +132,18 @@ export function BookingCard({
   const withReason = WITH_REASON[b.status] ?? [];
 
   return (
-    <Card className="gap-3 p-4">
+    <Card className={cn("gap-3 p-4", overdue && "border-destructive")}>
       {/* Status and total sit in the same corners on every card, to scan down the list. */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge className={BOOKING_STATUS_COLORS[b.status]}>
             {BOOKING_STATUS_LABELS[b.status]}
           </Badge>
+          {overdue && (
+            <Badge variant="destructive">
+              <TriangleAlert aria-hidden /> Overdue
+            </Badge>
+          )}
           <span className="text-xs text-muted-foreground">
             {b.bookingNumber}
           </span>
@@ -173,7 +183,14 @@ export function BookingCard({
         ].map(({ label, at, place }) => (
           <div key={label}>
             <dt className="text-xs text-muted-foreground uppercase">{label}</dt>
-            <dd className="font-medium">{when(at, b.timezone)}</dd>
+            <dd
+              className={cn(
+                "font-medium",
+                overdue && label === "Pick-up" && "text-destructive",
+              )}
+            >
+              {when(at, b.timezone)}
+            </dd>
             <dd className="text-muted-foreground">{place}</dd>
           </div>
         ))}
@@ -227,6 +244,11 @@ export function BookingCard({
       ) : (
         steps.length + withReason.length > 0 && (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+            {b.status === "PENDING" && overdue && (
+              <p className="mr-auto text-sm text-muted-foreground">
+                Too late to approve. Reject or cancel it.
+              </p>
+            )}
             {b.status === "APPROVED" && notStarted && (
               <p className="mr-auto text-sm text-muted-foreground">
                 No-show is available after the pick-up time.
@@ -249,7 +271,11 @@ export function BookingCard({
               <Button
                 key={to}
                 variant={to === "NO_SHOW" ? "outline" : "default"}
-                disabled={saving !== null || (to === "NO_SHOW" && notStarted)}
+                disabled={
+                  saving !== null ||
+                  (to === "NO_SHOW" && notStarted) ||
+                  (to === "APPROVED" && overdue)
+                }
                 onClick={() => step(to, label)}
               >
                 {saving === to ? (
