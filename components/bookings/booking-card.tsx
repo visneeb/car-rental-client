@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BookingHistory } from "@/components/bookings/booking-history";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { SubmitButton } from "@/components/form/submit-button";
@@ -161,7 +162,7 @@ export function BookingCard({
             {b.car.licensePlate}
           </span>
         </h2>
-        <p className="text-sm wrap-break-words">
+        <p className="text-sm wrap-break-word">
           <span className="font-medium">{b.customer.name}</span>
           <span className="text-muted-foreground">
             {[
@@ -209,6 +210,9 @@ export function BookingCard({
           Cancelled: {b.cancellationReason}
         </p>
       )}
+
+      {/* Keyed by status: a change closes it, so it never shows a stale timeline. */}
+      <BookingHistory key={b.status} id={b.id} timeZone={b.timezone} />
 
       <FormError error={problem ?? form.error} />
 

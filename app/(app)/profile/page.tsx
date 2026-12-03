@@ -5,6 +5,7 @@ import { FormHeader } from "@/components/form/form-layout";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { SubmitButton } from "@/components/form/submit-button";
+import { ChangePasswordForm } from "@/components/profile/change-password-form";
 import { useApiForm } from "@/hooks/use-api-form";
 import { users } from "@/lib/api";
 import { useSetUser, useUser } from "@/providers/user-context";
@@ -86,6 +87,8 @@ export default function ProfilePage() {
         />
         <SubmitButton pending={pending}>Save changes</SubmitButton>
       </form>
+
+      <ChangePasswordForm email={user.email} />
     </main>
   );
 }

@@ -56,7 +56,7 @@ http.interceptors.request.use((config) => {
 });
 
 // On 401, refresh once and replay the request. /auth/* calls are exempt so a failed
-// login or refresh can't loop.
+// login or refresh can't loop; change-password needs a signed-in user, so it is not.
 http.interceptors.response.use(undefined, async (err: AxiosError) => {
   const original = err.config as
     | (InternalAxiosRequestConfig & { _retry?: boolean })
@@ -65,7 +65,8 @@ http.interceptors.response.use(undefined, async (err: AxiosError) => {
     err.response?.status !== 401 ||
     !original ||
     original._retry ||
-    original.url?.startsWith("/auth/")
+    (original.url?.startsWith("/auth/") &&
+      original.url !== "/auth/change-password")
   ) {
     throw err;
   }

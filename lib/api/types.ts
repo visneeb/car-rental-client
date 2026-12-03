@@ -18,6 +18,39 @@ export interface PublicUser {
   createdAt: string;
 }
 
+// A row of GET /admin/users.
+export interface AdminUser {
+  id: string;
+  email: string;
+  status: PublicUser["status"];
+  roles: Role[];
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface AuditLog {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  changes: { before: object | null; after: object | null } | null;
+  actor: { id: string; email: string } | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+}
+
+export interface BookingStatusChange {
+  fromStatus: BookingStatus | null;
+  toStatus: BookingStatus;
+  reason: string | null;
+  changedBy: { id: string; email: string } | null;
+  createdAt: string;
+}
+
 export interface Session {
   accessToken: string;
   user: PublicUser;

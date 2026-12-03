@@ -3,8 +3,7 @@
 import { useCallback, useState } from "react";
 import { BookingCard } from "@/components/bookings/booking-card";
 import { FilterDropdown } from "@/components/shared/filter-chips";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LazyListEnd } from "@/components/shared/lazy-list-end";
 import { BOOKING_STATUS_LABELS } from "@/config/bookings";
 import { useLazyList } from "@/hooks/use-lazy-list";
 import { bookings, type AdminBooking, type BookingStatus } from "@/lib/api";
@@ -61,39 +60,19 @@ function BookingList({ status }: { status?: BookingStatus }) {
         <BookingCard key={b.id} booking={b} onChanged={onChanged} />
       ))}
 
-      {error ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-          <Button variant="outline" onClick={loadMore}>
-            Try again
-          </Button>
-        </div>
-      ) : hasMore ? (
-        // Scrolling here loads the next page; the button is for keyboards and as a fallback.
-        <div ref={endRef} className="space-y-4">
-          {(loading || items.length === 0) && (
-            <Skeleton className="h-48 w-full rounded-xl" />
-          )}
-          <Button
-            variant="ghost"
-            className="w-full"
-            disabled={loading}
-            onClick={loadMore}
-          >
-            {loading ? "Loading..." : "Load more"}
-          </Button>
-        </div>
-      ) : (
-        items.length === 0 && (
-          <p className="text-muted-foreground">
-            {status === "PENDING"
-              ? "Nothing is waiting for approval."
-              : "No bookings."}
-          </p>
-        )
-      )}
+      <LazyListEnd
+        count={items.length}
+        hasMore={hasMore}
+        loading={loading}
+        error={error}
+        loadMore={loadMore}
+        endRef={endRef}
+        empty={
+          status === "PENDING"
+            ? "Nothing is waiting for approval."
+            : "No bookings."
+        }
+      />
     </>
   );
 }
