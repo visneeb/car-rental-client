@@ -33,8 +33,12 @@ import { rules, validate } from "@/lib/validate";
 // Shown in the pick-up branch's timezone, whatever the admin's own is.
 const when = (iso: string, timeZone: string) =>
   new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
     timeZone,
   }).format(new Date(iso));
 
@@ -124,47 +128,60 @@ export function BookingCard({
 
   return (
     <Card className="gap-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">
-          {b.bookingNumber} · {b.car.brand} {b.car.model} ({b.car.licensePlate})
-        </h2>
-        <Badge className={BOOKING_STATUS_COLORS[b.status]}>
-          {BOOKING_STATUS_LABELS[b.status]}
-        </Badge>
+      {/* Status and total sit in the same corners on every card, to scan down the list. */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge className={BOOKING_STATUS_COLORS[b.status]}>
+            {BOOKING_STATUS_LABELS[b.status]}
+          </Badge>
+          <span className="text-xs text-muted-foreground">
+            {b.bookingNumber}
+          </span>
+        </div>
+        <p className="text-lg font-semibold whitespace-nowrap tabular-nums">
+          <span className="sr-only">Total </span>
+          {b.currencyCode} {b.totalAmount}
+        </p>
       </div>
 
-      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-muted-foreground">Customer</dt>
-          <dd>{b.customer.name}</dd>
-          <dd>
-            {[b.customer.email, b.customer.phone].filter(Boolean).join(" · ")}
-          </dd>
-          {b.driverLicenseNumber && (
-            <dd>
-              Licence {b.driverLicenseNumber} ({b.driverLicenseCountry})
-            </dd>
-          )}
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Total</dt>
-          <dd className="text-lg font-semibold">
-            {b.currencyCode} {b.totalAmount}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Pick-up</dt>
-          <dd>{when(b.pickupAt, b.timezone)}</dd>
-          <dd>{b.pickupLocation.name}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Return</dt>
-          <dd>{when(b.returnAt, b.timezone)}</dd>
-          <dd>{b.returnLocation.name}</dd>
-        </div>
+      <div className="space-y-1">
+        <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+          {b.car.brand} {b.car.model}
+          <span className="rounded border px-1.5 font-mono text-sm">
+            {b.car.licensePlate}
+          </span>
+        </h2>
+        <p className="text-sm break-words">
+          <span className="font-medium">{b.customer.name}</span>
+          <span className="text-muted-foreground">
+            {[
+              b.customer.phone,
+              b.customer.email,
+              b.driverLicenseNumber &&
+                `Licence ${b.driverLicenseNumber} (${b.driverLicenseCountry})`,
+            ]
+              .filter(Boolean)
+              .map((detail) => ` · ${detail}`)}
+          </span>
+        </p>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-4 rounded-lg bg-muted/50 p-3 text-sm">
+        {[
+          { label: "Pick-up", at: b.pickupAt, place: b.pickupLocation.name },
+          { label: "Return", at: b.returnAt, place: b.returnLocation.name },
+        ].map(({ label, at, place }) => (
+          <div key={label}>
+            <dt className="text-xs text-muted-foreground uppercase">{label}</dt>
+            <dd className="font-medium">{when(at, b.timezone)}</dd>
+            <dd className="text-muted-foreground">{place}</dd>
+          </div>
+        ))}
       </dl>
 
-      {b.customerNote && <p className="text-sm">Note: {b.customerNote}</p>}
+      {b.customerNote && (
+        <p className="border-l-4 pl-3 text-sm">Note: {b.customerNote}</p>
+      )}
       {b.rejectionReason && (
         <p className="text-sm text-destructive">
           Rejected: {b.rejectionReason}
@@ -209,7 +226,7 @@ export function BookingCard({
         </form>
       ) : (
         steps.length + withReason.length > 0 && (
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
             {b.status === "APPROVED" && notStarted && (
               <p className="mr-auto text-sm text-muted-foreground">
                 No-show is available after the pick-up time.

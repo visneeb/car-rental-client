@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { FormHeader } from "@/components/form/form-layout";
 import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
@@ -22,12 +23,10 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Welcome back. Enter your details to continue.
-        </p>
-      </div>
+      <FormHeader
+        title="Sign in"
+        hint="Welcome back. Enter your details to continue."
+      />
       <FormError error={error} />
       <Field
         label="Email"

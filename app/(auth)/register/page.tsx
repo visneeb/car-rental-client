@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { FormHeader } from "@/components/form/form-layout";
 import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
@@ -28,14 +29,7 @@ export default function RegisterPage() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Create account
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          It only takes a minute.
-        </p>
-      </div>
+      <FormHeader title="Create account" hint="It only takes a minute." />
       <FormError error={error} />
       <div className="grid grid-cols-2 gap-3">
         <Field

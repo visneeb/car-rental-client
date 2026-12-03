@@ -16,18 +16,23 @@ interface FilterChipsProps {
   className?: string;
   /** Accessible name of the chip group. */
   label?: string;
+  /** Picking a chip replaces the selection instead of adding to it. */
+  single?: boolean;
 }
 
-// Multi-select chip filter with an "All" chip that clears the selection.
+// Chip filter with an "All" chip that clears the selection.
 export function FilterChips({
   options,
   value,
   onChange,
   className,
   label,
+  single,
 }: FilterChipsProps) {
-  const toggle = (v: string) =>
-    onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  const toggle = (v: string) => {
+    if (value.includes(v)) onChange(value.filter((x) => x !== v));
+    else onChange(single ? [v] : [...value, v]);
+  };
 
   return (
     <div
