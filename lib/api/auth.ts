@@ -18,6 +18,12 @@ export const auth = {
       startSession,
     ),
 
+  /** Signs out every other session; this one continues with new tokens. */
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    unwrap(
+      http.post<ApiResponse<Session>>("/auth/change-password", body),
+    ).then(startSession),
+
   refresh: refreshSession,
 
   logout: () =>
