@@ -112,6 +112,82 @@ export interface CreateCarInput {
   dailyRate: string;
 }
 
+export type CarStatus = "AVAILABLE" | "MAINTENANCE" | "RETIRED";
+
+// GET /cars/options
+export interface CarOptionLists {
+  categories: string[];
+  transmissions: string[];
+  fuelTypes: string[];
+  statuses: CarStatus[];
+}
+
+// A row of GET /admin/cars: every car, including unrentable and (optionally) deleted ones.
+export interface AdminCarSummary {
+  id: string;
+  brand: string;
+  model: string;
+  year: number;
+  category: string;
+  transmission: string;
+  fuelType: string;
+  seats: number;
+  licensePlate: string;
+  status: CarStatus;
+  deletedAt: string | null;
+  imageUrl: string | null;
+  location: { city: string } | null;
+}
+
+// Fits both lists: the public one has a rate, the admin one has plate, status and deletedAt.
+export type CarCardData = Pick<
+  CarSummary,
+  | "id"
+  | "brand"
+  | "model"
+  | "year"
+  | "category"
+  | "transmission"
+  | "fuelType"
+  | "seats"
+  | "imageUrl"
+> & { location: { city: string } | null } & Partial<
+    Pick<CarSummary, "rate"> &
+      Pick<AdminCarSummary, "licensePlate" | "status" | "deletedAt">
+  >;
+
+// One car for the edit form: GET /admin/cars/:id (decimals arrive as strings).
+export interface CarDetail {
+  id: string;
+  locationId: string;
+  brand: string;
+  model: string;
+  year: number;
+  category: string;
+  transmission: string;
+  fuelType: string;
+  seats: number;
+  doors: number;
+  luggageCapacity: number;
+  color: string | null;
+  licensePlate: string;
+  mileageKm: number | null;
+  features: string[];
+  description: string | null;
+  status: CarStatus;
+  imageUrl: string | null;
+  rate: { currencyCode: string; hourlyRate: string; dailyRate: string } | null;
+}
+
+// PATCH /admin/cars/:id: missing = unchanged, null clears an optional field.
+export type UpdateCarInput = Partial<
+  Omit<CreateCarInput, "color" | "mileageKm" | "description">
+> & {
+  color?: string | null;
+  mileageKm?: number | null;
+  description?: string | null;
+};
+
 /* Every endpoint wraps its payload as { data }. */
 export interface ApiResponse<T> {
   data: T;

@@ -1,15 +1,20 @@
 import { http, unwrap } from "./client";
 import type {
+  AdminCarSummary,
   ApiResponse,
+  CarDetail,
+  CarOptionLists,
+  CarStatus,
   CarSummary,
   CreateCarInput,
   JsonSchema,
   LocationSummary,
+  UpdateCarInput,
 } from "./types";
 
 export const cars = {
-  /** Category enum values, e.g. "SUV"; the server owns the list. */
-  categories: () => unwrap(http.get<ApiResponse<string[]>>("/cars/categories")),
+  /** Enum values for every choice list, e.g. "SUV"; the server owns them. */
+  options: () => unwrap(http.get<ApiResponse<CarOptionLists>>("/cars/options")),
 
   /** Rentable cars, first page only (pageSize max 100); paging is not wired up yet. */
   list: () =>
@@ -32,6 +37,33 @@ export const cars = {
         }),
       )
     ).url,
+
+  /** Every car for admins, deleted ones included. First page only (pageSize max 100). */
+  adminList: () =>
+    unwrap(
+      http.get<ApiResponse<AdminCarSummary[]>>("/admin/cars", {
+        params: { pageSize: 100, includeDeleted: true },
+      }),
+    ),
+
+  get: (id: string) =>
+    unwrap(http.get<ApiResponse<CarDetail>>(`/admin/cars/${id}`)),
+
+  update: (id: string, body: UpdateCarInput) =>
+    unwrap(http.patch<ApiResponse<{ id: string }>>(`/admin/cars/${id}`, body)),
+
+  setStatus: (id: string, status: CarStatus) =>
+    unwrap(
+      http.patch<ApiResponse<{ id: string; status: CarStatus }>>(
+        `/admin/cars/${id}/status`,
+        { status },
+      ),
+    ),
+
+  /** Soft delete; the server refuses while the car has active or upcoming bookings. */
+  remove: async (id: string) => {
+    await http.delete(`/admin/cars/${id}`);
+  },
 
   /** Needs the cars.manage permission. */
   create: (body: CreateCarInput) =>
