@@ -161,7 +161,7 @@ export function BookingCard({
             {b.car.licensePlate}
           </span>
         </h2>
-        <p className="text-sm break-words">
+        <p className="text-sm wrap-break-words">
           <span className="font-medium">{b.customer.name}</span>
           <span className="text-muted-foreground">
             {[
