@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CarAdminActions } from "@/components/cars/car-admin-actions";
+import {
+  CarDeleteButton,
+  CarStatusSetting,
+} from "@/components/cars/car-admin-actions";
 import { CarFormFields } from "@/components/cars/car-form-fields";
 import { carToFormValues, toUpdateCarInput } from "@/components/cars/car-form";
 import { FormError } from "@/components/form/form-error";
@@ -42,8 +45,16 @@ export default function EditCarPage() {
     );
   return (
     <>
+      <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-4 px-4 pt-6">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Edit {car.brand} {car.model}
+        </h1>
+        <div className="flex flex-wrap items-start gap-2">
+          <CarStatusSetting id={car.id} status={car.status} />
+          <CarDeleteButton id={car.id} />
+        </div>
+      </div>
       <EditCarForm car={car} />
-      <CarAdminActions id={car.id} status={car.status} />
     </>
   );
 }
@@ -67,9 +78,6 @@ function EditCarForm({ car }: { car: CarDetail }) {
       noValidate
       className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6"
     >
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Edit {car.brand} {car.model}
-      </h1>
       <FormError error={error} />
 
       <CarFormFields
