@@ -1,34 +1,59 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
+import { FormSection } from "@/components/form/form-layout";
 import { Field } from "@/components/form/field";
-import { ImageUploadField } from "@/components/form/image-upload-field";
+import { FormError } from "@/components/form/form-error";
 import { SelectField } from "@/components/form/select-field";
-import { useCarOptions } from "@/hooks/use-car-options";
-import { cars } from "@/lib/api";
+import { ROUTES } from "@/config/routes";
+import type { useCarFormData } from "@/hooks/use-car-form-data";
 
+/** One physical car: which model, where it is, and what is unique to it. */
 export function CarFormFields({
   fieldErrors,
-  places,
+  data,
   initial,
 }: {
   fieldErrors: Record<string, string>;
-  places: { value: string; label: string }[];
-  /** Values to start from (edit form), keyed by field name; read once, when mounted. */
+  data: ReturnType<typeof useCarFormData>;
   initial?: Record<string, string>;
 }) {
-  const { categories, transmissions, fuelTypes } = useCarOptions();
+  const { places, models, loadError } = data;
+  const [modelId, setModelId] = useState(initial?.modelId ?? "");
+  const [locationId, setLocationId] = useState(initial?.locationId ?? "");
   const f = (name: string) => ({
     name,
     error: fieldErrors[name],
     defaultValue: initial?.[name],
   });
 
+  const model = models.find((m) => m.id === modelId);
+  const currency = places.find((p) => p.value === locationId)?.currency;
+  const unpriced =
+    model && currency && !model.rates.some((r) => r.currencyCode === currency);
+
   return (
     <>
+      <FormError error={loadError} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Brand" {...f("brand")} required />
-        <Field label="Model" {...f("model")} required />
-        <Field label="Year" {...f("year")} type="number" min={1980} required />
+        <SelectField
+          label="Car model"
+          {...f("modelId")}
+          options={models.map((m) => ({
+            value: m.id,
+            label: `${m.brand} ${m.model} ${m.year}`,
+          }))}
+          onChange={(e) => setModelId(e.target.value)}
+          required
+        />
+        <SelectField
+          label="Location"
+          {...f("locationId")}
+          options={places}
+          onChange={(e) => setLocationId(e.target.value)}
+          required
+        />
         <Field
           label="Licence plate"
           {...f("licensePlate")}
@@ -36,91 +61,39 @@ export function CarFormFields({
           autoComplete="off"
           required
         />
-        <SelectField
-          label="Category"
-          {...f("category")}
-          options={categories}
-          required
-        />
-        <SelectField
-          label="Location"
-          {...f("locationId")}
-          options={places}
-          required
-        />
-        <SelectField
-          label="Transmission"
-          {...f("transmission")}
-          options={transmissions}
-          required
-        />
-        <SelectField
-          label="Fuel type"
-          {...f("fuelType")}
-          options={fuelTypes}
-          required
-        />
-        <Field
-          label="Seats"
-          {...f("seats")}
-          type="number"
-          min={1}
-          max={20}
-          required
-        />
-        <Field
-          label="Doors"
-          {...f("doors")}
-          type="number"
-          min={1}
-          max={6}
-          required
-        />
-        <Field
-          label="Large bags"
-          {...f("luggageCapacity")}
-          type="number"
-          min={0}
-        />
         <Field label="Colour" {...f("color")} />
         <Field label="Mileage (km)" {...f("mileageKm")} type="number" min={0} />
       </div>
+      <p className="text-sm text-muted-foreground">
+        Model not listed?{" "}
+        <Link href={ROUTES.admin.newModel} className="underline">
+          Add a car model
+        </Link>
+      </p>
 
-      <ImageUploadField
-        label="Photo"
-        name="imageUrl"
-        error={fieldErrors.imageUrl}
-        initialUrl={initial?.imageUrl}
-        upload={cars.uploadImage}
-      />
-
-      <Field
-        label="Features"
-        {...f("features")}
-        hint="Separate with commas, e.g. Bluetooth, A/C"
-      />
-      <Field label="Description" {...f("description")} multiline minRows={3} />
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Hourly rate"
-          {...f("hourlyRate")}
-          type="number"
-          min={0}
-          step="0.01"
-          inputMode="decimal"
-          required
-        />
-        <Field
-          label="Daily rate"
-          {...f("dailyRate")}
-          type="number"
-          min={0}
-          step="0.01"
-          inputMode="decimal"
-          required
-        />
-      </div>
+      {unpriced && (
+        <FormSection
+          title={`${model.brand} ${model.model} has no price in ${currency} yet`}
+          hint="Set it here; it applies to every car of this model."
+          className="sm:grid-cols-2"
+        >
+          <input type="hidden" name="priceCurrency" value={currency} />
+          <Field
+            label={`Hourly rate (${currency})`}
+            name="hourlyRate"
+            error={fieldErrors.hourlyRate}
+            inputMode="decimal"
+            required
+          />
+          <Field
+            label={`Daily rate (${currency})`}
+            name="dailyRate"
+            error={fieldErrors.dailyRate}
+            inputMode="decimal"
+            required
+          />
+        </FormSection>
+      )}
     </>
   );
 }

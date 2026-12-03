@@ -90,9 +90,34 @@ export interface LocationSummary {
   country: { code: string; name: string };
 }
 
-// Mirrors createCarSchema in server/src/modules/cars/admin-car.validation.ts.
-export interface CreateCarInput {
-  locationId: string;
+export interface Country {
+  code: string;
+  name: string;
+  currencyCode: string;
+  defaultTimezone: string;
+}
+
+export type CreateCountryInput = Country;
+
+export interface CreateLocationInput {
+  countryCode: string;
+  code: string;
+  name: string;
+  city: string;
+  address: string;
+  timezone: string;
+  phone?: string;
+}
+
+// Price of a car model in one currency (decimals are sent and received as strings).
+export interface ModelRate {
+  currencyCode: string;
+  hourlyRate: string;
+  dailyRate: string;
+}
+
+// Mirrors createCarModelSchema in server/src/modules/cars/admin-car.validation.ts.
+export interface CreateCarModelInput {
   brand: string;
   model: string;
   year: number;
@@ -102,14 +127,42 @@ export interface CreateCarInput {
   seats: number;
   doors: number;
   luggageCapacity?: number;
-  color?: string;
-  licensePlate: string;
-  mileageKm?: number;
   features?: string[];
   description?: string;
   imageUrl?: string;
-  hourlyRate: string;
-  dailyRate: string;
+  rates: ModelRate[];
+}
+
+// PATCH: missing = unchanged, null clears; `rates` adds or replaces the listed currencies.
+export type UpdateCarModelInput = Partial<
+  Omit<CreateCarModelInput, "description">
+> & { description?: string | null };
+
+// GET /admin/car-models: what identical cars share.
+export interface CarModel {
+  id: string;
+  brand: string;
+  model: string;
+  year: number;
+  category: string;
+  transmission: string;
+  fuelType: string;
+  seats: number;
+  doors: number;
+  luggageCapacity: number;
+  features: string[];
+  description: string | null;
+  imageUrl: string | null;
+  rates: ModelRate[];
+}
+
+// Mirrors createCarSchema in server/src/modules/cars/admin-car.validation.ts.
+export interface CreateCarInput {
+  modelId: string;
+  locationId: string;
+  licensePlate: string;
+  color?: string;
+  mileageKm?: number;
 }
 
 export type CarStatus = "AVAILABLE" | "MAINTENANCE" | "RETIRED";
@@ -125,6 +178,7 @@ export interface CarOptionLists {
 // A row of GET /admin/cars: every car, including unrentable and (optionally) deleted ones.
 export interface AdminCarSummary {
   id: string;
+  modelId: string;
   brand: string;
   model: string;
   year: number;
@@ -133,60 +187,64 @@ export interface AdminCarSummary {
   fuelType: string;
   seats: number;
   licensePlate: string;
+  color: string | null;
   status: CarStatus;
   deletedAt: string | null;
   imageUrl: string | null;
   location: { city: string } | null;
 }
 
-// Fits both lists: the public one has a rate, the admin one has plate, status and deletedAt.
-export type CarCardData = Pick<
-  CarSummary,
-  | "id"
-  | "brand"
-  | "model"
-  | "year"
-  | "category"
-  | "transmission"
-  | "fuelType"
-  | "seats"
-  | "imageUrl"
-> & { location: { city: string } | null } & Partial<
-    Pick<CarSummary, "rate"> &
-      Pick<AdminCarSummary, "licensePlate" | "status" | "deletedAt">
-  >;
-
-// One car for the edit form: GET /admin/cars/:id (decimals arrive as strings).
+// One car for the edit form: GET /admin/cars/:id (its model's fields come with it).
 export interface CarDetail {
   id: string;
+  modelId: string;
   locationId: string;
   brand: string;
   model: string;
   year: number;
-  category: string;
-  transmission: string;
-  fuelType: string;
-  seats: number;
-  doors: number;
-  luggageCapacity: number;
   color: string | null;
   licensePlate: string;
   mileageKm: number | null;
-  features: string[];
-  description: string | null;
   status: CarStatus;
-  imageUrl: string | null;
-  rate: { currencyCode: string; hourlyRate: string; dailyRate: string } | null;
 }
 
 // PATCH /admin/cars/:id: missing = unchanged, null clears an optional field.
 export type UpdateCarInput = Partial<
-  Omit<CreateCarInput, "color" | "mileageKm" | "description">
+  Omit<CreateCarInput, "color" | "mileageKm">
 > & {
   color?: string | null;
   mileageKm?: number | null;
-  description?: string | null;
 };
+
+export type BookingStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "CANCELLED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "NO_SHOW";
+
+// A row of GET /admin/bookings (fields the UI uses; decimals may arrive as strings).
+export interface AdminBooking {
+  id: string;
+  bookingNumber: string;
+  status: BookingStatus;
+  car: { id: string; brand: string; model: string; licensePlate: string };
+  customer: { name: string; email: string; phone: string | null };
+  driverLicenseNumber: string | null;
+  driverLicenseCountry: string | null;
+  pickupLocation: { name: string };
+  returnLocation: { name: string };
+  pickupAt: string;
+  returnAt: string;
+  timezone: string;
+  currencyCode: string;
+  totalAmount: number | string;
+  customerNote: string | null;
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+}
 
 /* Every endpoint wraps its payload as { data }. */
 export interface ApiResponse<T> {
