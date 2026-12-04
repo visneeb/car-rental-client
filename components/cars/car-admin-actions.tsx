@@ -4,6 +4,7 @@ import { Loader2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormError } from "@/components/form/form-error";
+import { ConfirmModal } from "@/components/shared/confirm-modal";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -92,33 +93,35 @@ export function CarDeleteButton({ id }: { id: string }) {
   return (
     <section className="space-y-2">
       <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="destructive"
-            size="icon"
-            aria-label="Delete car"
-            disabled={busy}
-            onClick={() => {
-              if (
-                !window.confirm(
-                  "Delete this car? It will be hidden from the car lists.",
-                )
-              )
-                return;
-              run(async () => {
-                await cars.remove(id);
-                router.push(ROUTES.admin.cars);
-              });
-            }}
-          >
-            {busy ? (
-              <Loader2 className="animate-spin" aria-hidden />
-            ) : (
-              <Trash2 aria-hidden />
-            )}
-          </Button>
-        </TooltipTrigger>
+        <ConfirmModal
+          title="Delete this car?"
+          description="It will be hidden from the car lists."
+          confirmLabel="Delete"
+          destructive
+          onConfirm={() =>
+            run(async () => {
+              await cars.remove(id);
+              router.push(ROUTES.admin.cars);
+            })
+          }
+          trigger={
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                aria-label="Delete car"
+                disabled={busy}
+              >
+                {busy ? (
+                  <Loader2 className="animate-spin" aria-hidden />
+                ) : (
+                  <Trash2 aria-hidden />
+                )}
+              </Button>
+            </TooltipTrigger>
+          }
+        />
         <TooltipContent>Delete car</TooltipContent>
       </Tooltip>
       <FormError error={error} />

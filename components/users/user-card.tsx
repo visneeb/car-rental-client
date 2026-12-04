@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormError } from "@/components/form/form-error";
+import { ConfirmModal } from "@/components/shared/confirm-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -46,12 +47,7 @@ export function UserCard({
           ? "Only a super admin can change an admin account."
           : null;
 
-  async function change(
-    label: string,
-    save: () => Promise<AdminUser>,
-    done: string,
-  ) {
-    if (!window.confirm(`${label}: ${name}?`)) return;
+  async function change(save: () => Promise<AdminUser>, done: string) {
     setSaving(true);
     setProblem(null);
     try {
@@ -65,8 +61,6 @@ export function UserCard({
   }
 
   async function remove() {
-    if (!window.confirm(`Delete ${name}? This cannot be undone in the app.`))
-      return;
     setSaving(true);
     setProblem(null);
     try {
@@ -85,13 +79,16 @@ export function UserCard({
     done: string,
     variant: "default" | "outline" = "outline",
   ) => (
-    <Button
-      variant={variant}
-      disabled={saving}
-      onClick={() => change(label, save, done)}
-    >
-      {label}
-    </Button>
+    <ConfirmModal
+      title={`${label}: ${name}?`}
+      confirmLabel={label}
+      onConfirm={() => change(save, done)}
+      trigger={
+        <Button variant={variant} disabled={saving}>
+          {label}
+        </Button>
+      }
+    />
   );
 
   return (
@@ -131,14 +128,22 @@ export function UserCard({
         ) : (
           <>
             {isSuperAdmin(me) && (
-              <Button
-                variant="destructive"
-                className="mr-auto"
-                disabled={saving}
-                onClick={remove}
-              >
-                Delete
-              </Button>
+              <ConfirmModal
+                title={`Delete ${name}?`}
+                description="This cannot be undone in the app."
+                confirmLabel="Delete"
+                destructive
+                onConfirm={remove}
+                trigger={
+                  <Button
+                    variant="destructive"
+                    className="mr-auto"
+                    disabled={saving}
+                  >
+                    Delete
+                  </Button>
+                }
+              />
             )}
             {isSuperAdmin(me) &&
               action(

@@ -16,6 +16,7 @@ import { BookingHistory } from "@/components/bookings/booking-history";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { SubmitButton } from "@/components/form/submit-button";
+import { ConfirmModal } from "@/components/shared/confirm-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -109,8 +110,7 @@ export function BookingCard({
     );
   }
 
-  async function step(to: BookingStatus, label: string) {
-    if (!window.confirm(`${label}: booking ${b.bookingNumber}?`)) return;
+  async function step(to: BookingStatus) {
     setSaving(to);
     setProblem(null);
     try {
@@ -272,23 +272,30 @@ export function BookingCard({
               </Button>
             ))}
             {steps.map(({ to, label, icon: Icon }) => (
-              <Button
+              <ConfirmModal
                 key={to}
-                variant={to === "NO_SHOW" ? "outline" : "default"}
-                disabled={
-                  saving !== null ||
-                  (to === "NO_SHOW" && notStarted) ||
-                  (to === "APPROVED" && overdue)
+                title={`${label}: booking ${b.bookingNumber}?`}
+                description="This cannot be undone."
+                confirmLabel={label}
+                onConfirm={() => step(to)}
+                trigger={
+                  <Button
+                    variant={to === "NO_SHOW" ? "outline" : "default"}
+                    disabled={
+                      saving !== null ||
+                      (to === "NO_SHOW" && notStarted) ||
+                      (to === "APPROVED" && overdue)
+                    }
+                  >
+                    {saving === to ? (
+                      <Loader2 className="animate-spin" aria-hidden />
+                    ) : (
+                      <Icon aria-hidden />
+                    )}
+                    {label}
+                  </Button>
                 }
-                onClick={() => step(to, label)}
-              >
-                {saving === to ? (
-                  <Loader2 className="animate-spin" aria-hidden />
-                ) : (
-                  <Icon aria-hidden />
-                )}
-                {label}
-              </Button>
+              />
             ))}
           </div>
         )

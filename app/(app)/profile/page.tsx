@@ -5,7 +5,7 @@ import { FormHeader } from "@/components/form/form-layout";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { SubmitButton } from "@/components/form/submit-button";
-import { ChangePasswordForm } from "@/components/profile/change-password-form";
+import { ChangePassword } from "@/components/profile/change-password-form";
 import { useApiForm } from "@/hooks/use-api-form";
 import { users } from "@/lib/api";
 import { useSetUser, useUser } from "@/providers/user-context";
@@ -71,7 +71,6 @@ export default function ProfilePage() {
           type="date"
           autoComplete="bday"
           max={new Date().toISOString().slice(0, 10)}
-          // The server may send a full ISO timestamp; the input needs YYYY-MM-DD.
           defaultValue={profile?.dateOfBirth?.slice(0, 10) ?? ""}
           error={fieldErrors.dateOfBirth}
         />
@@ -88,7 +87,7 @@ export default function ProfilePage() {
         <SubmitButton pending={pending}>Save changes</SubmitButton>
       </form>
 
-      <ChangePasswordForm email={user.email} />
+      <ChangePassword email={user.email} />
     </main>
   );
 }

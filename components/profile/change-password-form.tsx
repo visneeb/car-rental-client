@@ -5,18 +5,64 @@ import { toast } from "sonner";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { SubmitButton } from "@/components/form/submit-button";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { useApiForm } from "@/hooks/use-api-form";
 import { auth } from "@/lib/api";
 
-export function ChangePasswordForm({ email }: { email: string }) {
-  const [saved, setSaved] = useState(0); // bumped to clear the fields
+/** A profile card whose button opens the password form in a modal. */
+export function ChangePassword({ email }: { email: string }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <section className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
+      <div>
+        <h2 className="text-lg font-semibold">Password</h2>
+        <p className="text-sm text-muted-foreground">
+          Change the password you sign in with.
+        </p>
+      </div>
+      <Modal
+        title="Change password"
+        description="Your other devices will be signed out."
+        open={open}
+        // Stays open while saving, so an error can't be lost with the form.
+        onOpenChange={(next) => !busy && setOpen(next)}
+        trigger={<Button variant="outline">Change password</Button>}
+      >
+        {/* Unmounted on close, so typed passwords and errors are cleared. */}
+        <ChangePasswordForm
+          email={email}
+          onBusyChange={setBusy}
+          onSaved={() => setOpen(false)}
+        />
+      </Modal>
+    </section>
+  );
+}
+
+function ChangePasswordForm({
+  email,
+  onBusyChange,
+  onSaved,
+}: {
+  email: string;
+  onBusyChange: (busy: boolean) => void;
+  onSaved: () => void;
+}) {
   const { onSubmit, pending, error, fieldErrors } = useApiForm(
     async (v) => {
-      await auth.changePassword({
-        currentPassword: v.currentPassword ?? "",
-        newPassword: v.newPassword ?? "",
-      });
-      setSaved((n) => n + 1);
+      onBusyChange(true);
+      try {
+        await auth.changePassword({
+          currentPassword: v.currentPassword ?? "",
+          newPassword: v.newPassword ?? "",
+        });
+      } finally {
+        onBusyChange(false);
+      }
+      onSaved();
       toast.success("Password changed");
     },
     (v): Record<string, string> =>
@@ -26,20 +72,16 @@ export function ChangePasswordForm({ email }: { email: string }) {
   );
 
   return (
-    <form
-      key={saved}
-      onSubmit={onSubmit}
-      className="mt-8 flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-sm sm:p-8"
-    >
-      <div>
-        <h2 className="text-lg font-semibold">Change password</h2>
-        <p className="text-sm text-muted-foreground">
-          Your other devices will be signed out.
-        </p>
-      </div>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <FormError error={error} />
       {/* Tells password managers which account this is. */}
-      <input type="email" autoComplete="username" value={email} readOnly hidden />
+      <input
+        type="email"
+        autoComplete="username"
+        value={email}
+        readOnly
+        hidden
+      />
       <Field
         label="Current password"
         name="currentPassword"
