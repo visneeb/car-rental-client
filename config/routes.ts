@@ -20,5 +20,6 @@ export const ROUTES = {
     users: "/admin/users",
     userLog: (id: string) => `/admin/users/${id}`,
     roles: "/admin/roles",
+    reports: "/admin/reports",
   },
 } as const;

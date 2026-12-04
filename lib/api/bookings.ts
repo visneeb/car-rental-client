@@ -5,6 +5,7 @@ import type {
   ApiResponse,
   BookingStatus,
   BookingStatusChange,
+  BookingSummary,
   CreateBookingInput,
   CustomerBooking,
 } from "./types";
@@ -22,6 +23,14 @@ export const bookings = {
     pageSize: number;
   }) =>
     (await http.get<Page<AdminBooking>>("/admin/bookings", { params })).data,
+
+  /** Totals for pick-ups in [from, to); needs reports.view. */
+  summary: (params: { from?: string; to?: string }) =>
+    unwrap(
+      http.get<ApiResponse<BookingSummary>>("/admin/reports/bookings", {
+        params,
+      }),
+    ),
 
   /** Who changed the status and when, oldest first. */
   adminHistory: async (id: string) =>

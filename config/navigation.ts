@@ -11,6 +11,7 @@ const adminLinks: NavLink[] = [
   { href: ROUTES.admin.cars, label: "Cars" },
   { href: ROUTES.admin.bookings, label: "Bookings" },
   { href: ROUTES.admin.users, label: "Users" },
+  { href: ROUTES.admin.reports, label: "Reports" },
   { href: ROUTES.profile, label: "Profile" },
 ];
 

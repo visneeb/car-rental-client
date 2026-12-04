@@ -343,6 +343,35 @@ export interface AdminBooking {
   cancellationReason: string | null;
 }
 
+// GET /admin/reports/bookings. Amounts are per currency, never added together.
+export interface CurrencyAmount {
+  currencyCode: string;
+  count: number;
+  amount: string;
+}
+
+// Pick-up branch totals; `booked` and `amount` cover booked statuses only.
+export interface LocationBookings {
+  id: string;
+  name: string;
+  city: string;
+  currencies: (CurrencyAmount & { booked: number; lost: number })[];
+}
+
+export interface BookingSummary {
+  totalCount: number;
+  bookedCount: number; // approved, in progress or completed
+  bookedAmounts: CurrencyAmount[];
+  byStatus: {
+    status: BookingStatus;
+    count: number;
+    amounts: CurrencyAmount[];
+  }[];
+  // "YYYY-MM", oldest first. Per currency here, `amount` is the booked value only.
+  byMonth: { month: string; count: number; amounts: CurrencyAmount[] }[];
+  byLocation: LocationBookings[];
+}
+
 /* Every endpoint wraps its payload as { data }. */
 export interface ApiResponse<T> {
   data: T;

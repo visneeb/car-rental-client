@@ -1,6 +1,13 @@
 "use client";
 
-import { CalendarCheck, CarFront, ShieldCheck, Users } from "lucide-react";
+import {
+  CalendarCheck,
+  CarFront,
+  ChartColumn,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { BookingHeadlines } from "@/components/admin/booking-headlines";
 import {
   IconCardSection,
   type IconCardItem,
@@ -29,6 +36,12 @@ const sections: IconCardItem[] = [
     blurb: "Manage customer and staff accounts",
     icon: Users,
   },
+  {
+    href: ROUTES.admin.reports,
+    title: "Reports",
+    blurb: "Booking totals, trends and branches",
+    icon: ChartColumn,
+  },
 ];
 
 // The permissions API is SUPER_ADMIN only (server/src/modules/permissions/permission.routes.ts).
@@ -50,6 +63,7 @@ export default function AdminDashboard() {
         eyebrow={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
         title="Admin dashboard"
       />
+      <BookingHeadlines />
       <IconCardSection id="manage" title="Manage" items={cards} />
     </main>
   );
