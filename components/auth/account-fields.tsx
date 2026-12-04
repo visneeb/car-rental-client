@@ -3,18 +3,9 @@ import { Field } from "@/components/form/field";
 const PASSWORD_RULES =
   "At least 8 characters, with a lowercase letter, an uppercase letter and a number";
 
-/** The new-account inputs; `prefix` nests their names, e.g. "account.". */
-export function AccountFields({
-  prefix = "",
-  errors,
-}: {
-  prefix?: string;
-  errors: Record<string, string>;
-}) {
-  const f = (name: string) => ({
-    name: prefix + name,
-    error: errors[prefix + name],
-  });
+/** The new-account inputs. */
+export function AccountFields({ errors }: { errors: Record<string, string> }) {
+  const f = (name: string) => ({ name, error: errors[name] });
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
