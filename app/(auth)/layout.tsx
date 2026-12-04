@@ -1,11 +1,20 @@
-import { CarFront } from "lucide-react";
+import { ArrowLeft, CarFront } from "lucide-react";
+import Link from "next/link";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { ROUTES } from "@/config/routes";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center gap-6 px-4 py-16">
       <RedirectIfSignedIn />
+      <Button asChild variant="ghost" className="absolute top-4 left-4">
+        <Link href={ROUTES.home}>
+          <ArrowLeft aria-hidden />
+          Back to home
+        </Link>
+      </Button>
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
