@@ -1,3 +1,4 @@
+import type { Page } from "@/lib/paging";
 import { http, unwrap } from "./client";
 import type {
   AdminCarSummary,
@@ -6,7 +7,6 @@ import type {
   CarModel,
   CarOptionLists,
   CarStatus,
-  CarSummary,
   Country,
   CreateCarModelInput,
   CreateCarInput,
@@ -14,6 +14,10 @@ import type {
   CreateLocationInput,
   JsonSchema,
   LocationSummary,
+  PublicCar,
+  PublicCarDetail,
+  Quote,
+  RentalInput,
   UpdateCarInput,
   UpdateCarModelInput,
 } from "./types";
@@ -22,13 +26,17 @@ export const cars = {
   /** Enum values for every choice list, e.g. "SUV"; the server owns them. */
   options: () => unwrap(http.get<ApiResponse<CarOptionLists>>("/cars/options")),
 
-  /** Rentable cars, first page only (pageSize max 100); paging is not wired up yet. */
-  list: () =>
-    unwrap(
-      http.get<ApiResponse<CarSummary[]>>("/cars", {
-        params: { pageSize: 100 },
-      }),
-    ),
+  /** One page of cars that can be rented; public. */
+  list: async (params: { country?: string; page: number; pageSize: number }) =>
+    (await http.get<Page<PublicCar>>("/cars", { params })).data,
+
+  /** A rentable car with its add-ons; public. */
+  detail: (id: string) =>
+    unwrap(http.get<ApiResponse<PublicCarDetail>>(`/cars/${id}`)),
+
+  /** Prices a rental and says whether the car is free; stores nothing. */
+  quote: (id: string, body: RentalInput) =>
+    unwrap(http.post<ApiResponse<Quote>>(`/cars/${id}/quote`, body)),
 
   /** JSON Schema of the create-car body; the server's limits, for form validation. */
   createSchema: () =>

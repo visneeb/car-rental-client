@@ -3,16 +3,13 @@
 import { useRouter } from "next/navigation";
 import { FormHeader } from "@/components/form/form-layout";
 import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
-import { Field } from "@/components/form/field";
+import { AccountFields } from "@/components/auth/account-fields";
 import { FormError } from "@/components/form/form-error";
 import { SubmitButton } from "@/components/form/submit-button";
 import { ROUTES } from "@/config/routes";
 import { useApiForm } from "@/hooks/use-api-form";
 import { auth } from "@/lib/api";
 import { homeFor } from "@/lib/navigation";
-
-const PASSWORD_RULES =
-  "At least 8 characters, with a lowercase letter, an uppercase letter and a number";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -31,53 +28,7 @@ export default function RegisterPage() {
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <FormHeader title="Create account" hint="It only takes a minute." />
       <FormError error={error} />
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label="First name"
-          name="firstName"
-          autoComplete="given-name"
-          required
-          maxLength={100}
-          error={fieldErrors.firstName}
-        />
-        <Field
-          label="Last name"
-          name="lastName"
-          autoComplete="family-name"
-          required
-          maxLength={100}
-          error={fieldErrors.lastName}
-        />
-      </div>
-      <Field
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="email"
-        required
-        error={fieldErrors.email}
-      />
-      <Field
-        label="Phone (optional)"
-        name="phone"
-        type="tel"
-        autoComplete="tel"
-        error={fieldErrors.phone}
-      />
-      {/* Mirrors the server's rules so most mistakes are caught before submit; the server still enforces them. */}
-      <Field
-        label="Password"
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        required
-        minLength={8}
-        maxLength={128}
-        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*"
-        title={PASSWORD_RULES}
-        hint={PASSWORD_RULES}
-        error={fieldErrors.password}
-      />
+      <AccountFields errors={fieldErrors} />
       <SubmitButton pending={pending}>Create account</SubmitButton>
       <AuthSwitchLink
         question="Already have an account?"

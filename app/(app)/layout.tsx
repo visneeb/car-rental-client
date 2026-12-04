@@ -70,7 +70,7 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
 
   return (
     <UserContext value={{ user, setUser }}>
-      <Navbar />
+      <Navbar user={user} />
       {children}
     </UserContext>
   );

@@ -20,6 +20,8 @@ const customerLinks: NavLink[] = [
   { href: ROUTES.profile, label: "Profile" },
 ];
 
+export const GUEST_LINKS: NavLink[] = [{ href: ROUTES.home, label: "Browse" }];
+
 // Nav links per role; a user with several roles sees all of their links.
 export const NAV_LINKS: Record<Role, NavLink[]> = {
   SUPER_ADMIN: adminLinks,

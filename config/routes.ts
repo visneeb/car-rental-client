@@ -1,6 +1,7 @@
 // Every app path in one place: change a URL here and all links and redirects follow.
 export const ROUTES = {
   home: "/",
+  car: (id: string) => `/cars/${id}`,
   login: "/login",
   register: "/register",
   bookings: "/bookings",

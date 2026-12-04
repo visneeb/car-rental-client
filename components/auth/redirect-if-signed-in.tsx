@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { users } from "@/lib/api";
-import { homeFor } from "@/lib/navigation";
+import { afterSignIn } from "@/lib/navigation";
 
 /* Sends an already signed-in visitor from the login/register pages to their home. */
 export function RedirectIfSignedIn() {
@@ -14,7 +14,8 @@ export function RedirectIfSignedIn() {
     users
       .getMe()
       .then((user) => {
-        if (!cancelled) router.replace(homeFor(user));
+        if (!cancelled)
+          router.replace(afterSignIn(user, window.location.search));
       })
       .catch(() => {});
     return () => {

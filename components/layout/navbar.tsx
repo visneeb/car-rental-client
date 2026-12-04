@@ -14,19 +14,18 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { NavLink } from "@/config/navigation";
+import { GUEST_LINKS, type NavLink } from "@/config/navigation";
 import { ROUTES } from "@/config/routes";
-import { auth } from "@/lib/api";
+import { auth, type PublicUser } from "@/lib/api";
 import { isActiveLink, linksForRoles } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { useUser } from "@/providers/user-context";
 import { ThemeToggle } from "./theme-toggle";
 
-export function Navbar() {
-  const user = useUser();
+/** `user` is null for a guest on a public page. */
+export function Navbar({ user }: { user: PublicUser | null }) {
   const router = useRouter();
   const pathname = usePathname();
-  const links = linksForRoles(user.roles);
+  const links = user ? linksForRoles(user.roles) : GUEST_LINKS;
 
   async function signOut() {
     // Leave even if the request fails: the local token is cleared either way.
@@ -45,21 +44,27 @@ export function Navbar() {
       <div className="flex-1 md:hidden" />
 
       <ThemeToggle />
-      <span className="hidden text-sm text-muted-foreground lg:inline">
-        {user.email}
-      </span>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={signOut}
-        className="hidden rounded-full md:inline-flex"
-      >
-        <LogOut aria-hidden />
-        Sign out
-      </Button>
+      {user ? (
+        <>
+          <span className="hidden text-sm text-muted-foreground lg:inline">
+            {user.email}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={signOut}
+            className="hidden rounded-full md:inline-flex"
+          >
+            <LogOut aria-hidden />
+            Sign out
+          </Button>
+        </>
+      ) : (
+        <GuestActions className="hidden md:flex" />
+      )}
 
       {/* Below md: everything else moves into a slide-in menu */}
-      <MobileMenu email={user.email} onSignOut={signOut}>
+      <MobileMenu email={user?.email} onSignOut={signOut}>
         {(close) => (
           <NavLinks
             links={links}
@@ -71,6 +76,19 @@ export function Navbar() {
         )}
       </MobileMenu>
     </NavbarShell>
+  );
+}
+
+function GuestActions({ className }: { className: string }) {
+  return (
+    <div className={cn("gap-2", className)}>
+      <Button asChild variant="outline" size="sm" className="rounded-full">
+        <Link href={ROUTES.login}>Sign in</Link>
+      </Button>
+      <Button asChild size="sm" className="rounded-full">
+        <Link href={ROUTES.register}>Create account</Link>
+      </Button>
+    </div>
   );
 }
 
@@ -126,7 +144,8 @@ function MobileMenu({
   onSignOut,
   children,
 }: {
-  email: string;
+  /** Absent for a guest. */
+  email?: string;
   onSignOut: () => void;
   children: (close: () => void) => ReactNode;
 }) {
@@ -147,20 +166,26 @@ function MobileMenu({
       <SheetContent side="right" className="w-72 gap-0">
         <SheetHeader className="border-b">
           <SheetTitle>Menu</SheetTitle>
-          <SheetDescription className="truncate">{email}</SheetDescription>
+          <SheetDescription className="truncate">
+            {email ?? "Not signed in"}
+          </SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto p-3">
           {children(() => setOpen(false))}
         </div>
         <div className="border-t p-4">
-          <Button
-            variant="outline"
-            onClick={onSignOut}
-            className="w-full rounded-full"
-          >
-            <LogOut aria-hidden />
-            Sign out
-          </Button>
+          {email ? (
+            <Button
+              variant="outline"
+              onClick={onSignOut}
+              className="w-full rounded-full"
+            >
+              <LogOut aria-hidden />
+              Sign out
+            </Button>
+          ) : (
+            <GuestActions className="flex flex-col" />
+          )}
         </div>
       </SheetContent>
     </Sheet>

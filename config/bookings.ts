@@ -1,4 +1,10 @@
-import type { BookingStatus } from "@/lib/api";
+import type { BookingStatus, OptionPricingUnit } from "@/lib/api";
+
+export const OPTION_UNIT_LABELS: Record<OptionPricingUnit, string> = {
+  PER_BOOKING: "per booking",
+  PER_DAY: "per day",
+  PER_HOUR: "per hour",
+};
 
 // Mirrors server/src/modules/bookings/booking.types.ts BOOKING_STATUSES.
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {

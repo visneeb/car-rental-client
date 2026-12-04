@@ -84,8 +84,8 @@ export interface RoleWithPermissions {
   permissions: string[];
 }
 
-// Mirrors toCarSummary() in server/src/modules/cars/car.service.ts (fields the UI uses).
-export interface CarSummary {
+// Mirrors toCarSummary() in server/src/modules/cars/car.service.ts (decimals may arrive as strings).
+export interface PublicCar {
   id: string;
   brand: string;
   model: string;
@@ -94,10 +94,74 @@ export interface CarSummary {
   transmission: string;
   fuelType: string;
   seats: number;
+  doors: number;
+  luggageCapacity: number;
+  color: string | null;
+  features: string[];
   imageUrl: string | null;
-  location: { city: string };
-  // Decimals may arrive as strings.
-  rate: { currencyCode: string; dailyRate: number | string };
+  location: {
+    name: string;
+    city: string;
+    timezone: string;
+    country: { code: string; name: string };
+  };
+  rate: {
+    currencyCode: string;
+    hourlyRate: number | string;
+    dailyRate: number | string;
+  };
+}
+
+export type OptionPricingUnit = "PER_BOOKING" | "PER_DAY" | "PER_HOUR";
+
+// GET /cars/:id
+export interface PublicCarDetail extends PublicCar {
+  description: string | null;
+  images: { url: string; altText: string | null }[];
+  options: {
+    carOptionId: string;
+    name: string;
+    description: string | null;
+    pricingUnit: OptionPricingUnit;
+    price: number | string;
+    currencyCode: string;
+    maxQuantity: number;
+  }[];
+}
+
+// Times are ISO with an offset. Mirrors server booking.validation.ts.
+export interface RentalInput {
+  pickupAt: string;
+  returnAt: string;
+  options: { carOptionId: string; quantity: number }[];
+}
+
+export interface CreateBookingInput extends RentalInput {
+  carId: string;
+  driverLicenseNumber?: string;
+  driverLicenseCountry?: string;
+  customerNote?: string;
+}
+
+// POST /cars/:id/quote
+export interface Quote {
+  available: boolean;
+  currencyCode: string;
+  billedDays: number;
+  billedHours: number;
+  rentalAmount: string;
+  totalAmount: string;
+  options: { name: string; quantity: number; totalPrice: string }[];
+}
+
+// The customer's view of a booking (fields the UI uses).
+export interface CustomerBooking {
+  bookingNumber: string;
+  pickupAt: string;
+  returnAt: string;
+  timezone: string;
+  currencyCode: string;
+  totalAmount: number | string;
 }
 
 // The parts of a JSON Schema object that lib/validate.ts reads.

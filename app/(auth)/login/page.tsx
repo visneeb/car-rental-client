@@ -9,7 +9,7 @@ import { SubmitButton } from "@/components/form/submit-button";
 import { ROUTES } from "@/config/routes";
 import { useApiForm } from "@/hooks/use-api-form";
 import { auth } from "@/lib/api";
-import { homeFor } from "@/lib/navigation";
+import { afterSignIn } from "@/lib/navigation";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,7 +18,7 @@ export default function LoginPage() {
       email: v.email ?? "",
       password: v.password ?? "",
     });
-    router.push(homeFor(user));
+    router.push(afterSignIn(user, window.location.search));
   });
 
   return (

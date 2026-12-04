@@ -5,9 +5,15 @@ import type {
   ApiResponse,
   BookingStatus,
   BookingStatusChange,
+  CreateBookingInput,
+  CustomerBooking,
 } from "./types";
 
 export const bookings = {
+  /** Books for the signed-in user. */
+  create: (body: CreateBookingInput) =>
+    unwrap(http.post<ApiResponse<CustomerBooking>>("/bookings", body)),
+
   /** One page, newest first; needs bookings.manage. */
   adminList: async (params: {
     status?: BookingStatus;
