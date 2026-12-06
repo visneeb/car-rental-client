@@ -10,6 +10,7 @@ export function ConfirmModal({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Cancel",
   destructive,
   onConfirm,
 }: {
@@ -17,6 +18,8 @@ export function ConfirmModal({
   title: string;
   description?: string;
   confirmLabel: string;
+  /** The way out; reword it when the action is itself a cancellation. */
+  cancelLabel?: string;
   destructive?: boolean;
   onConfirm: () => void;
 }) {
@@ -31,7 +34,7 @@ export function ConfirmModal({
           {/* First in the footer, so it gets focus and a stray Enter changes nothing. */}
           <ModalClose asChild>
             <Button type="button" variant="outline">
-              Cancel
+              {cancelLabel}
             </Button>
           </ModalClose>
           <ModalClose asChild>

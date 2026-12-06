@@ -1,20 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AccountFields } from "@/components/auth/account-fields";
+import { toast } from "sonner";
+import { SignInModal } from "@/components/auth/sign-in-modal";
+import { AddOnField } from "@/components/bookings/add-on-field";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { FormSection } from "@/components/form/form-layout";
-import { SelectField } from "@/components/form/select-field";
+import { Estimate } from "@/components/shared/currency";
 import { SubmitButton } from "@/components/form/submit-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ROUTES } from "@/config/routes";
 import { useApiForm } from "@/hooks/use-api-form";
 import {
-  auth,
   bookings,
   cars,
   errorMessage,
@@ -24,10 +23,15 @@ import {
   type Quote,
   type RentalInput,
 } from "@/lib/api";
-import { formatIn, zonedToIso } from "@/lib/date-time";
+import { formatIn, toLocalInput, zonedToIso } from "@/lib/date-time";
 import { useSession } from "@/providers/session-context";
 
-/** Books this car: at once when signed in, otherwise together with a new account. */
+// Mirrors server booking.validation.ts.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_RENTAL_DAYS = 30;
+const MAX_ADVANCE_DAYS = 365;
+
+/** Books this car; a guest is asked to sign in first, in a modal. */
 export function BookingForm({
   car,
   options,
@@ -38,9 +42,20 @@ export function BookingForm({
   const { user, setUser, error: sessionError, retry } = useSession();
   const [pickup, setPickup] = useState("");
   const [back, setBack] = useState("");
-  const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [done, setDone] = useState<CustomerBooking | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const { timezone } = car.location;
+  // The limits are counted from when the page opened; the server enforces them at booking time.
+  const [openedAt] = useState(() => Date.now());
+  const earliest = toLocalInput(openedAt + 60_000, timezone); // the next full minute
+  const latest = toLocalInput(openedAt + MAX_ADVANCE_DAYS * DAY_MS, timezone);
+  const latestReturn = pickup
+    ? toLocalInput(
+        Date.parse(zonedToIso(pickup, timezone)) + MAX_RENTAL_DAYS * DAY_MS,
+        timezone,
+      )
+    : undefined;
 
   const rental: RentalInput | null =
     pickup && back
@@ -48,46 +63,27 @@ export function BookingForm({
           pickupAt: zonedToIso(pickup, timezone),
           returnAt: zonedToIso(back, timezone),
           options: Object.entries(quantities)
-            .map(([carOptionId, q]) => ({ carOptionId, quantity: Number(q) }))
+            .map(([carOptionId, quantity]) => ({ carOptionId, quantity }))
             .filter((o) => o.quantity > 0),
         }
       : null;
   const { quote, problem } = useQuote(car.id, rental);
 
-  // A guest's fields are nested, matching the register-and-book body and its error paths.
-  const bookingField = user ? "" : "booking.";
-
   const form = useApiForm(async (v) => {
     if (!rental) return;
-    const text = (name: string) => v[bookingField + name];
-    const booking = {
-      carId: car.id,
-      ...rental,
-      driverLicenseNumber: text("driverLicenseNumber"),
-      driverLicenseCountry: text("driverLicenseCountry"),
-      customerNote: text("customerNote"),
-    };
-    if (user) {
-      setDone(await bookings.create(booking));
+    if (!user) {
+      setSigningIn(true);
       return;
     }
-    const created = await auth.registerAndBook({
-      account: {
-        email: v["account.email"] ?? "",
-        password: v["account.password"] ?? "",
-        firstName: v["account.firstName"] ?? "",
-        lastName: v["account.lastName"] ?? "",
-        phone: v["account.phone"],
-      },
-      booking,
-    });
-    setDone(created.booking);
-    setUser(created.user);
+    setDone(
+      await bookings.create({
+        carId: car.id,
+        ...rental,
+        customerNote: v.customerNote,
+      }),
+    );
   });
-  const f = (name: string) => ({
-    name: bookingField + name,
-    error: form.fieldErrors[bookingField + name],
-  });
+  const f = (name: string) => ({ name, error: form.fieldErrors[name] });
 
   if (done)
     return (
@@ -123,9 +119,11 @@ export function BookingForm({
   return (
     <Card className="p-4">
       <form onSubmit={form.onSubmit} className="flex flex-col gap-6">
+        <h2 className="text-lg font-semibold">Book this car</h2>
+
         <FormSection
-          title="Book this car"
-          hint={`Times are local to the branch (${timezone}).`}
+          title="Trip"
+          hint={`Times are local to the branch (${timezone}). Up to ${MAX_RENTAL_DAYS} days, booked at most ${MAX_ADVANCE_DAYS} days ahead.`}
           className="sm:grid-cols-2"
         >
           <Field
@@ -133,6 +131,8 @@ export function BookingForm({
             {...f("pickupAt")}
             type="datetime-local"
             value={pickup}
+            min={earliest}
+            max={latest}
             onChange={(e) => setPickup(e.target.value)}
             required
           />
@@ -141,71 +141,36 @@ export function BookingForm({
             {...f("returnAt")}
             type="datetime-local"
             value={back}
-            min={pickup}
+            // Never before the pick-up, nor in the past while that is still empty.
+            min={pickup > earliest ? pickup : earliest}
+            max={latestReturn}
             onChange={(e) => setBack(e.target.value)}
             required
           />
-          {options.map((o) => (
-            <SelectField
-              key={o.carOptionId}
-              label={o.name}
-              // Read from state, not from the form data.
-              name={`option-${o.carOptionId}`}
-              options={Array.from({ length: o.maxQuantity + 1 }, (_, n) => ({
-                value: String(n),
-                label: n === 0 ? "None" : String(n),
-              }))}
-              value={quantities[o.carOptionId] ?? "0"}
-              onChange={(e) =>
-                setQuantities((q) => ({
-                  ...q,
-                  [o.carOptionId]: e.target.value,
-                }))
-              }
-            />
-          ))}
-          <Field
-            label="Driving licence number (optional)"
-            {...f("driverLicenseNumber")}
-            minLength={3}
-            maxLength={50}
-          />
-          <Field
-            label="Licence country (optional)"
-            {...f("driverLicenseCountry")}
-            placeholder="2 letters, e.g. SG"
-            pattern="[A-Za-z]{2}"
-            maxLength={2}
-          />
-          <div className="sm:col-span-2">
-            <Field
-              label="Note (optional)"
-              {...f("customerNote")}
-              multiline
-              minRows={2}
-              maxLength={1000}
-            />
-          </div>
         </FormSection>
 
-        {!user && (
-          <FormSection
-            title="Your new account"
-            hint={
-              <>
-                Created together with this booking. Already have one?{" "}
-                <Link
-                  href={`${ROUTES.login}?next=${encodeURIComponent(ROUTES.car(car.id))}`}
-                  className="text-primary underline"
-                >
-                  Sign in first
-                </Link>
-              </>
-            }
-          >
-            <AccountFields prefix="account." errors={form.fieldErrors} />
+        {options.length > 0 && (
+          <FormSection title="Add-ons" className="gap-2">
+            {options.map((o) => (
+              <AddOnField
+                key={o.carOptionId}
+                option={o}
+                quantity={quantities[o.carOptionId] ?? 0}
+                onChange={(quantity) =>
+                  setQuantities((q) => ({ ...q, [o.carOptionId]: quantity }))
+                }
+              />
+            ))}
           </FormSection>
         )}
+
+        <Field
+          label="Note (optional)"
+          {...f("customerNote")}
+          multiline
+          minRows={2}
+          maxLength={1000}
+        />
 
         <div aria-live="polite" className="text-sm">
           {problem && <p className="text-destructive">{problem}</p>}
@@ -213,6 +178,10 @@ export function BookingForm({
             <>
               <p className="text-lg font-semibold">
                 Total {quote.currencyCode} {quote.totalAmount}
+                <Estimate
+                  amount={quote.totalAmount}
+                  currency={quote.currencyCode}
+                />
               </p>
               <p className="text-muted-foreground">
                 Rental ({quote.billedDays} days, {quote.billedHours} hours):{" "}
@@ -231,10 +200,19 @@ export function BookingForm({
         </div>
 
         <FormError error={form.error} />
-        <SubmitButton pending={form.pending}>
-          {user ? "Book now" : "Create account and book"}
-        </SubmitButton>
+        <SubmitButton pending={form.pending}>Book now</SubmitButton>
       </form>
+      {/* Outside the booking form: React bubbles a submit up through the modal's portal. */}
+      <SignInModal
+        open={signingIn}
+        onOpenChange={setSigningIn}
+        onSignedIn={(signedIn) => {
+          setUser(signedIn);
+          setSigningIn(false);
+          // Not booked automatically: the customer confirms with the price in front of them.
+          toast.success("Signed in. Press Book now to confirm.");
+        }}
+      />
     </Card>
   );
 }

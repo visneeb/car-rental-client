@@ -1,7 +1,8 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
+import { DropdownMenu } from "radix-ui";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/config/routes";
@@ -20,6 +21,13 @@ import {
 } from "@/lib/api";
 
 const DELETED = { value: "DELETED", label: "Deleted" };
+
+const ADD_LINKS = [
+  { href: ROUTES.admin.newCountry, label: "Add country" },
+  { href: ROUTES.admin.newLocation, label: "Add branch" },
+  { href: ROUTES.admin.newModel, label: "Add model" },
+  { href: ROUTES.admin.newCar, label: "Add car" },
+];
 
 export default function AdminCarsPage() {
   const [query, setQuery] = useState("");
@@ -48,28 +56,46 @@ export default function AdminCarsPage() {
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Cars</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href={ROUTES.admin.newCountry}>
-              <Plus /> Add country
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href={ROUTES.admin.newLocation}>
-              <Plus /> Add branch
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href={ROUTES.admin.newModel}>
-              <Plus /> Add model
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href={ROUTES.admin.newCar}>
-              <Plus /> Add car
-            </Link>
-          </Button>
+        <div className="hidden gap-2 sm:flex">
+          {ADD_LINKS.map(({ href, label }, i) => (
+            <Button
+              key={href}
+              asChild
+              variant={i === ADD_LINKS.length - 1 ? "default" : "outline"}
+            >
+              <Link href={href}>
+                <Plus /> {label}
+              </Link>
+            </Button>
+          ))}
         </div>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <Button className="sm:hidden">
+              <Plus /> Add
+              <ChevronDown aria-hidden />
+            </Button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              align="end"
+              sideOffset={4}
+              collisionPadding={16}
+              className="z-50 min-w-44 rounded-md border bg-background p-1 shadow-md"
+            >
+              {ADD_LINKS.map(({ href, label }) => (
+                <DropdownMenu.Item key={href} asChild>
+                  <Link
+                    href={href}
+                    className="block rounded-sm px-3 py-2 text-sm outline-none data-highlighted:bg-muted"
+                  >
+                    {label}
+                  </Link>
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput

@@ -1,4 +1,8 @@
-import type { BookingStatus, OptionPricingUnit } from "@/lib/api";
+import type {
+  AddOnInputType,
+  BookingStatus,
+  OptionPricingUnit,
+} from "@/lib/api";
 
 export const OPTION_UNIT_LABELS: Record<OptionPricingUnit, string> = {
   PER_BOOKING: "per booking",
@@ -29,4 +33,9 @@ export const BOOKING_STATUS_COLORS: Record<BookingStatus, string> = {
   REJECTED: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
   CANCELLED: "bg-gray-200 text-gray-800 dark:bg-gray-800 dark:text-gray-300",
   NO_SHOW: "bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300",
+};
+
+export const ADD_ON_INPUT_TYPE_LABELS: Record<AddOnInputType, string> = {
+  CHECKBOX: "Yes or no",
+  QUANTITY: "A quantity",
 };

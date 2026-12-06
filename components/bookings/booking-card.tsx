@@ -4,7 +4,6 @@ import {
   Ban,
   CarFront,
   Check,
-  CircleCheck,
   Loader2,
   TriangleAlert,
   UserX,
@@ -13,6 +12,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { BookingHistory } from "@/components/bookings/booking-history";
+import { ReturnModal } from "@/components/bookings/return-modal";
 import { Field } from "@/components/form/field";
 import { FormError } from "@/components/form/form-error";
 import { SubmitButton } from "@/components/form/submit-button";
@@ -32,6 +32,7 @@ import {
   type BookingStatus,
 } from "@/lib/api";
 import { cn } from "cn";
+import { formatDuration } from "@/lib/duration";
 import { rules, validate } from "@/lib/validate";
 
 // Shown in the pick-up branch's timezone, whatever the admin's own is.
@@ -67,7 +68,6 @@ const STEPS: Partial<
     { to: "NO_SHOW", label: "No-show", icon: UserX },
     { to: "IN_PROGRESS", label: "Picked up", icon: CarFront },
   ],
-  IN_PROGRESS: [{ to: "COMPLETED", label: "Completed", icon: CircleCheck }],
 };
 
 // Changes that need a written reason. Mirrors the server's booking.types.ts transitions.
@@ -100,6 +100,10 @@ export function BookingCard({
   // Still waiting for a decision or a hand-over after the pick-up time.
   const overdue =
     !notStarted && (b.status === "PENDING" || b.status === "APPROVED");
+  // The car is out past its return time; 0 or less means it isn't.
+  const lateMs =
+    b.status === "IN_PROGRESS" ? openedAt - new Date(b.returnAt).getTime() : 0;
+  const lateReturn = lateMs > 0;
 
   async function change(to: BookingStatus, reason?: string) {
     const updated = await bookings.setStatus(b.id, to, reason);
@@ -133,7 +137,12 @@ export function BookingCard({
   const withReason = WITH_REASON[b.status] ?? [];
 
   return (
-    <Card className={cn("gap-3 p-4", overdue && "border-destructive")}>
+    <Card
+      className={cn(
+        "gap-3 p-4",
+        (overdue || lateReturn) && "border-destructive",
+      )}
+    >
       {/* Status and total sit in the same corners on every card, to scan down the list. */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -143,6 +152,11 @@ export function BookingCard({
           {overdue && (
             <Badge variant="destructive">
               <TriangleAlert aria-hidden /> Overdue
+            </Badge>
+          )}
+          {lateReturn && (
+            <Badge variant="destructive">
+              <TriangleAlert aria-hidden /> Return {formatDuration(lateMs)} late
             </Badge>
           )}
           <span className="text-xs text-muted-foreground">
@@ -187,7 +201,9 @@ export function BookingCard({
             <dd
               className={cn(
                 "font-medium",
-                overdue && label === "Pick-up" && "text-destructive",
+                ((overdue && label === "Pick-up") ||
+                  (lateReturn && label === "Return")) &&
+                  "text-destructive",
               )}
             >
               {when(at, b.timezone)}
@@ -196,6 +212,18 @@ export function BookingCard({
           </div>
         ))}
       </dl>
+
+      {b.actualReturnAt && (
+        <p className="text-sm">
+          Returned {when(b.actualReturnAt, b.timezone)} · Late fee{" "}
+          <span className="font-semibold tabular-nums">
+            {b.currencyCode} {b.lateFee}
+          </span>
+          {b.lateFeeSuggested !== null &&
+            Number(b.lateFeeSuggested) !== Number(b.lateFee) &&
+            ` (suggested ${b.lateFeeSuggested})`}
+        </p>
+      )}
 
       {b.customerNote && (
         <p className="border-l-4 pl-3 text-sm">Note: {b.customerNote}</p>
@@ -246,7 +274,8 @@ export function BookingCard({
           </div>
         </form>
       ) : (
-        steps.length + withReason.length > 0 && (
+        (steps.length + withReason.length > 0 ||
+          b.status === "IN_PROGRESS") && (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
             {b.status === "PENDING" && overdue && (
               <p className="mr-auto text-sm text-muted-foreground">
@@ -271,6 +300,15 @@ export function BookingCard({
                 <Icon aria-hidden /> {label}
               </Button>
             ))}
+            {b.status === "IN_PROGRESS" && (
+              <ReturnModal
+                booking={b}
+                onCompleted={(updated) => {
+                  onChanged(updated);
+                  toast.success(`${b.bookingNumber}: completed`);
+                }}
+              />
+            )}
             {steps.map(({ to, label, icon: Icon }) => (
               <ConfirmModal
                 key={to}

@@ -7,7 +7,9 @@ import {
   CarDeleteButton,
   CarStatusSetting,
 } from "@/components/cars/car-admin-actions";
+import { CarAddOnSettings } from "@/components/cars/car-add-ons";
 import { FormHeader, FormPage } from "@/components/form/form-layout";
+import { PanelTabs } from "@/components/shared/panel-tabs";
 import { CarFormFields } from "@/components/cars/car-form-fields";
 import {
   carToFormValues,
@@ -67,7 +69,24 @@ export default function EditCarPage() {
           }
         />
       </div>
-      <EditCarForm car={car} />
+      <PanelTabs
+        label="Car settings"
+        defaultValue="details"
+        className="pt-4"
+        listClassName="mx-auto w-[calc(100%-2rem)] max-w-[46rem]"
+        tabs={[
+          {
+            value: "details",
+            label: "Details",
+            content: <EditCarForm car={car} />,
+          },
+          {
+            value: "addons",
+            label: "Add-ons",
+            content: <CarAddOnSettings carId={car.id} />,
+          },
+        ]}
+      />
     </>
   );
 }
