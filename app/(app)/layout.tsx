@@ -2,7 +2,6 @@
 
 import axios from "axios";
 import { CircleAlert } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Navbar, NavbarSkeleton } from "@/components/layout/navbar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -16,7 +15,6 @@ import { UserContext } from "@/providers/user-context";
 // The refresh cookie is scoped to the API's /auth path, so the Next server can't see it;
 // the session check has to run in the browser. getMe() refreshes the token itself on 401.
 export default function ProtectedLayout({ children }: LayoutProps<"/">) {
-  const router = useRouter();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -27,12 +25,13 @@ export default function ProtectedLayout({ children }: LayoutProps<"/">) {
       .then(setUser)
       .catch((err) => {
         if (axios.isAxiosError(err) && err.response?.status === 401) {
-          router.replace(ROUTES.login);
+          // Full load so an expired session's cached pages can't show to the next account.
+          window.location.replace(ROUTES.login);
         } else {
           setError(errorMessage(err));
         }
       });
-  }, [router, attempt]);
+  }, [attempt]);
 
   if (error)
     return (
