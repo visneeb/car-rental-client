@@ -10,6 +10,7 @@ const adminLinks: NavLink[] = [
   { href: ROUTES.admin.dashboard, label: "Dashboard" },
   { href: ROUTES.admin.cars, label: "Cars" },
   { href: ROUTES.admin.bookings, label: "Bookings" },
+  { href: ROUTES.admin.addOns, label: "Add-ons" },
   { href: ROUTES.admin.users, label: "Users" },
   { href: ROUTES.admin.reports, label: "Reports" },
   { href: ROUTES.profile, label: "Profile" },

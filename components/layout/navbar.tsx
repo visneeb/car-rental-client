@@ -2,7 +2,7 @@
 
 import { CarFront, LogOut, Menu } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,14 +23,14 @@ import { ThemeToggle } from "./theme-toggle";
 
 /** `user` is null for a guest on a public page. */
 export function Navbar({ user }: { user: PublicUser | null }) {
-  const router = useRouter();
   const pathname = usePathname();
   const links = user ? linksForRoles(user.roles) : GUEST_LINKS;
 
   async function signOut() {
     // Leave even if the request fails: the local token is cleared either way.
     await auth.logout().catch(() => {});
-    router.replace(ROUTES.login);
+    // Full load, not router.replace: cacheComponents keeps left pages' state for the next account.
+    window.location.replace(ROUTES.login);
   }
 
   return (

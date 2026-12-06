@@ -1,6 +1,9 @@
 // Every app path in one place: change a URL here and all links and redirects follow.
 export const ROUTES = {
   home: "/",
+  /** Cars in one country, by its code, or one of its cities; "all" for every country. */
+  destination: (code: string, city?: string) =>
+    `/?country=${code}${city ? `&city=${encodeURIComponent(city)}` : ""}`,
   car: (id: string) => `/cars/${id}`,
   login: "/login",
   register: "/register",
@@ -9,6 +12,7 @@ export const ROUTES = {
   admin: {
     dashboard: "/admin",
     cars: "/admin/cars",
+    addOns: "/admin/add-ons",
     newCar: "/admin/cars/new",
     newCarOfModel: (modelId: string) => `/admin/cars/new?model=${modelId}`,
     editCar: (id: string) => `/admin/cars/${id}`,

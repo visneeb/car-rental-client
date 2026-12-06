@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   LOCKED_ROLE,
+  NO_PERMISSION_ROLE,
   PERMISSION_LABELS,
   ROLE_LABELS,
 } from "@/config/permissions";
@@ -56,6 +57,7 @@ export function RolePermissionsCard({
 }) {
   const id = useId();
   const locked = role.name === LOCKED_ROLE;
+  const readOnly = locked || role.name === NO_PERMISSION_ROLE;
   const [saved, setSaved] = useState(role.permissions);
   const [selected, setSelected] = useState(() => new Set(role.permissions));
   const [pending, setPending] = useState(false);
@@ -96,7 +98,11 @@ export function RolePermissionsCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
           <h2>{roleLabel}</h2>
-          {locked && <Badge variant="secondary">All permissions</Badge>}
+          {readOnly && (
+            <Badge variant="secondary">
+              {locked ? "All permissions" : "No staff permissions"}
+            </Badge>
+          )}
         </CardTitle>
         {role.description && (
           <CardDescription>{role.description}</CardDescription>
@@ -122,7 +128,7 @@ export function RolePermissionsCard({
                 <Checkbox
                   id={checkboxId}
                   checked={locked || selected.has(key)}
-                  disabled={locked || pending}
+                  disabled={readOnly || pending}
                   onCheckedChange={() => toggle(key)}
                 />
                 <Label htmlFor={checkboxId} className="font-normal">
@@ -134,7 +140,7 @@ export function RolePermissionsCard({
         </div>
       </CardContent>
 
-      {!locked && (
+      {!readOnly && (
         <CardFooter className="justify-end gap-2">
           <Button
             variant="ghost"

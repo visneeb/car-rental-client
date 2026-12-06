@@ -77,7 +77,7 @@ export type UpdateMeInput = Partial<{
   address: string | null;
 }>;
 
-// Mirrors server/src/modules/permissions/permission.service.ts listRoles().
+// Mirrors server/src/modules/roles/role.service.ts listRoles().
 export interface RoleWithPermissions {
   name: string;
   description: string | null;
