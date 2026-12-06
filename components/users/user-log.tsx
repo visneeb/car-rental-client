@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { ROUTES } from "@/config/routes";
 import { useLazyList } from "@/hooks/use-lazy-list";
 import { auditLogs, type AuditLog } from "@/lib/api";
+import { formatDuration } from "@/lib/duration";
 
 const PAGE_SIZE = 20;
 
@@ -81,6 +82,7 @@ function LogEntry({ entry: e }: { entry: AuditLog }) {
         )}
         {e.ipAddress && ` · ${e.ipAddress}`}
       </p>
+      <LateReturnLine changes={e.changes} />
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground">
           Details
@@ -94,5 +96,20 @@ function LogEntry({ entry: e }: { entry: AuditLog }) {
         </pre>
       </details>
     </Card>
+  );
+}
+
+/** Late returns read as a sentence; other entries only have their raw details. */
+function LateReturnLine({ changes }: { changes: AuditLog["changes"] }) {
+  const after = changes?.after as Record<string, unknown> | null | undefined;
+  if (after?.event !== "LATE_RETURN") return null;
+  return (
+    <p className="text-sm font-medium text-destructive">
+      Late return of {String(after.bookingNumber)}:{" "}
+      {formatDuration(Number(after.lateMinutes) * 60_000)} late. Charged{" "}
+      {String(after.currencyCode)} {String(after.chargedFee)}
+      {after.chargedFee !== after.suggestedFee &&
+        ` (suggested ${String(after.suggestedFee)}): ${String(after.reason)}`}
+    </p>
   );
 }

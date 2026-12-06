@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CarFront,
   ChartColumn,
+  PackagePlus,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -25,6 +26,12 @@ const sections: IconCardItem[] = [
     icon: CarFront,
   },
   {
+    href: ROUTES.admin.addOns,
+    title: "Add-ons",
+    blurb: "GPS, child seats, insurance and other extras",
+    icon: PackagePlus,
+  },
+  {
     href: ROUTES.admin.bookings,
     title: "Bookings",
     blurb: "Review and manage reservations",
@@ -44,7 +51,7 @@ const sections: IconCardItem[] = [
   },
 ];
 
-// The permissions API is SUPER_ADMIN only (server/src/modules/permissions/permission.routes.ts).
+// The permissions API is SUPER_ADMIN only (server/src/modules/roles/role.routes.ts).
 const rolesSection: IconCardItem = {
   href: ROUTES.admin.roles,
   title: "Roles & permissions",

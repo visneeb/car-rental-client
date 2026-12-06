@@ -3,8 +3,10 @@
 import axios from "axios";
 import { Suspense, useEffect, useState } from "react";
 import { Navbar, NavbarSkeleton } from "@/components/layout/navbar";
+import { CurrencyPicker } from "@/components/shared/currency";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage, users, type PublicUser } from "@/lib/api";
+import { CurrencyProvider } from "@/providers/currency-context";
 import { SessionContext } from "@/providers/session-context";
 
 // Open to everyone. The session is only looked up, so pages can greet and book for signed-in users.
@@ -39,11 +41,14 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
           <Navbar user={user ?? null} />
         )}
       </Suspense>
-      <Suspense
-        fallback={<Skeleton className="mx-auto mt-6 h-64 w-full max-w-6xl" />}
-      >
-        {children}
-      </Suspense>
+      <CurrencyProvider>
+        <CurrencyPicker />
+        <Suspense
+          fallback={<Skeleton className="mx-auto mt-6 h-64 w-full max-w-6xl" />}
+        >
+          {children}
+        </Suspense>
+      </CurrencyProvider>
     </SessionContext>
   );
 }

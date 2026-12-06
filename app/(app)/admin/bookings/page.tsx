@@ -10,14 +10,21 @@ import { bookings, type AdminBooking, type BookingStatus } from "@/lib/api";
 
 const PAGE_SIZE = 20;
 
-const STATUS_OPTIONS = Object.entries(BOOKING_STATUS_LABELS).map(
-  ([value, label]) => ({ value, label }),
-);
+// Not a status: cars still out after their return time.
+const LATE = "LATE_RETURN";
+
+const STATUS_OPTIONS = [
+  { value: LATE, label: "Late returns" },
+  ...Object.entries(BOOKING_STATUS_LABELS).map(([value, label]) => ({
+    value,
+    label,
+  })),
+];
 
 export default function AdminBookingsPage() {
   // Opens on what needs a decision.
   const [selected, setSelected] = useState<string[]>(["PENDING"]);
-  const status = selected[0] as BookingStatus | undefined; // none means all
+  const filter = selected[0] as BookingStatus | typeof LATE | undefined; // none means all
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6">
@@ -31,16 +38,23 @@ export default function AdminBookingsPage() {
           single
         />
       </div>
-      {/* Remounts per filter, so a slow reply for the previous one is dropped. */}
-      <BookingList key={status ?? "ALL"} status={status} />
+      <BookingList key={filter ?? "ALL"} filter={filter} />
     </div>
   );
 }
 
-function BookingList({ status }: { status?: BookingStatus }) {
+function BookingList({ filter }: { filter?: BookingStatus | typeof LATE }) {
+  const late = filter === LATE;
+  const status = late ? undefined : filter;
   const fetchPage = useCallback(
-    (page: number) => bookings.adminList({ status, page, pageSize: PAGE_SIZE }),
-    [status],
+    (page: number) =>
+      bookings.adminList({
+        status,
+        lateReturn: late || undefined,
+        page,
+        pageSize: PAGE_SIZE,
+      }),
+    [status, late],
   );
   const { items, setItems, hasMore, loading, error, loadMore, endRef } =
     useLazyList<AdminBooking>(PAGE_SIZE, fetchPage);
@@ -50,7 +64,9 @@ function BookingList({ status }: { status?: BookingStatus }) {
     setItems((current) =>
       current.flatMap((b) => {
         if (b.id !== updated.id) return [b];
-        return !status || status === updated.status ? [updated] : [];
+        // A late car stays late until its status moves on.
+        const wanted = late ? "IN_PROGRESS" : status;
+        return !wanted || wanted === updated.status ? [updated] : [];
       }),
     );
 
@@ -68,9 +84,11 @@ function BookingList({ status }: { status?: BookingStatus }) {
         loadMore={loadMore}
         endRef={endRef}
         empty={
-          status === "PENDING"
-            ? "Nothing is waiting for approval."
-            : "No bookings."
+          late
+            ? "No cars are late coming back."
+            : status === "PENDING"
+              ? "Nothing is waiting for approval."
+              : "No bookings."
         }
       />
     </>
