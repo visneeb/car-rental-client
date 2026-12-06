@@ -25,6 +25,21 @@ export function zonedToIso(local: string, timeZone: string) {
   return new Date(2 * guess.getTime() - wall).toISOString();
 }
 
+/** An instant as the "2026-12-05T10:00" a datetime-local input uses, in `timeZone`. */
+export function toLocalInput(instant: number, timeZone: string) {
+  // The Swedish locale writes dates as "2026-12-05 10:00".
+  return new Intl.DateTimeFormat("sv-SE", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  })
+    .format(instant)
+    .replace(" ", "T");
+}
+
 /** An instant shown in `timeZone`, e.g. "Sat, 5 Dec 2026, 10:00". */
 export const formatIn = (iso: string, timeZone: string) =>
   new Intl.DateTimeFormat("en-GB", {

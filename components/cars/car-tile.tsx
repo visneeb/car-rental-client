@@ -1,5 +1,6 @@
 import { CarFront } from "lucide-react";
 import Link from "next/link";
+import { Estimate } from "@/components/shared/currency";
 import { Thumbnail } from "@/components/shared/thumbnail";
 import { Card } from "@/components/ui/card";
 import { ROUTES } from "@/config/routes";
@@ -38,6 +39,10 @@ export function CarTile({ car }: { car: PublicCar }) {
               / day
             </span>
           </p>
+          <Estimate
+            amount={car.rate.dailyRate}
+            currency={car.rate.currencyCode}
+          />
         </div>
       </Card>
     </Link>
