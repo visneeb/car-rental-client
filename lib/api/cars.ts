@@ -12,6 +12,7 @@ import type {
   CreateCarInput,
   CreateCountryInput,
   CreateLocationInput,
+  Destination,
   JsonSchema,
   LocationSummary,
   PublicCar,
@@ -27,8 +28,12 @@ export const cars = {
   options: () => unwrap(http.get<ApiResponse<CarOptionLists>>("/cars/options")),
 
   /** One page of cars that can be rented; public. */
-  list: async (params: { country?: string; page: number; pageSize: number }) =>
-    (await http.get<Page<PublicCar>>("/cars", { params })).data,
+  list: async (params: {
+    country?: string;
+    city?: string;
+    page: number;
+    pageSize: number;
+  }) => (await http.get<Page<PublicCar>>("/cars", { params })).data,
 
   /** A rentable car with its add-ons; public. */
   detail: (id: string) =>
@@ -106,6 +111,14 @@ export const carModels = {
 
 export const countries = {
   list: () => unwrap(http.get<ApiResponse<Country[]>>("/countries")),
+
+  /** Only countries that have a car a customer can rent. */
+  destinations: () =>
+    unwrap(
+      http.get<ApiResponse<Destination[]>>("/countries", {
+        params: { hasCars: true },
+      }),
+    ),
 
   /* Needs the locations.manage permission. */
   create: (body: CreateCountryInput) =>

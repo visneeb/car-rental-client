@@ -138,8 +138,6 @@ export interface RentalInput {
 
 export interface CreateBookingInput extends RentalInput {
   carId: string;
-  driverLicenseNumber?: string;
-  driverLicenseCountry?: string;
   customerNote?: string;
 }
 
@@ -162,6 +160,26 @@ export interface CustomerBooking {
   timezone: string;
   currencyCode: string;
   totalAmount: number | string;
+}
+
+// A row of GET /bookings: the signed-in customer's own (fields the UI uses).
+export interface MyBooking extends CustomerBooking {
+  id: string;
+  actualReturnAt: string | null;
+  lateFee: number | string | null;
+  status: BookingStatus;
+  car: { id: string; brand: string; model: string };
+  pickupLocation: { name: string };
+  returnLocation: { name: string };
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+}
+
+// GET /admin/bookings/:id/late-fee
+export interface LateFee {
+  currencyCode: string;
+  lateMinutes: number;
+  suggestedFee: string;
 }
 
 // The parts of a JSON Schema object that lib/validate.ts reads.
@@ -195,6 +213,9 @@ export interface Country {
 }
 
 export type CreateCountryInput = Country;
+
+// A country that has cars to rent, and the cities they are in.
+export type Destination = Country & { cities: string[] };
 
 export interface CreateLocationInput {
   countryCode: string;
@@ -325,6 +346,9 @@ export type BookingStatus =
 // A row of GET /admin/bookings (fields the UI uses; decimals may arrive as strings).
 export interface AdminBooking {
   id: string;
+  actualReturnAt: string | null;
+  lateFee: number | string | null;
+  lateFeeSuggested: number | string | null;
   bookingNumber: string;
   status: BookingStatus;
   car: { id: string; brand: string; model: string; licensePlate: string };
@@ -370,6 +394,42 @@ export interface BookingSummary {
   // "YYYY-MM", oldest first. Per currency here, `amount` is the booked value only.
   byMonth: { month: string; count: number; amounts: CurrencyAmount[] }[];
   byLocation: LocationBookings[];
+}
+
+// Mirrors server/src/modules/add-ons.
+export type AddOnInputType = "CHECKBOX" | "QUANTITY";
+
+export interface AddOn {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  inputType: AddOnInputType;
+  isActive: boolean;
+}
+
+export interface AddOnOffer {
+  price: string;
+  pricingUnit: OptionPricingUnit;
+  maxQuantity: number;
+}
+
+// GET /admin/cars/:id/add-ons: every add-on; `offer` is null when this car doesn't have it.
+export interface CarAddOns {
+  currencyCode: string;
+  addOns: (AddOn & { offer: AddOnOffer | null })[];
+}
+
+// Tables for guessing a visitor's currency.
+export interface CurrencyRegions {
+  currencyByRegion: Record<string, string>;
+  regionByTimeZone: Record<string, string>;
+}
+
+// GET /exchange-rates: units of each currency per 1 EUR. For estimates only.
+export interface ExchangeRates extends CurrencyRegions {
+  date: string;
+  rates: Record<string, number>;
 }
 
 /* Every endpoint wraps its payload as { data }. */
