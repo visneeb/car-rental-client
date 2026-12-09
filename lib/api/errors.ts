@@ -17,7 +17,8 @@ export function fieldErrors(e: unknown): Record<string, string> {
     return {};
   return Object.fromEntries(
     (body.details as { path: string; message: string }[]).map((d) => [
-      d.path,
+      // register-and-book nests its inputs; the form fields are named without it.
+      d.path.replace(/^(account|booking)\./, ""),
       d.message,
     ]),
   );

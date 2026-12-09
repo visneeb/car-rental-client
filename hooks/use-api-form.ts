@@ -37,7 +37,8 @@ export function useApiForm(
       const paths = Object.keys(byField);
       const allShown =
         paths.length > 0 && paths.every((p) => form.elements.namedItem(p));
-      setError(allShown ? null : errorMessage(err));
+      const hidden = paths.find((p) => !form.elements.namedItem(p));
+      setError(allShown ? null : hidden ? byField[hidden]! : errorMessage(err));
     } finally {
       setPending(false);
     }
