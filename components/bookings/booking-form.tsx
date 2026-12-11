@@ -153,6 +153,20 @@ export function BookingForm({
           />
         </FormSection>
 
+        {car.bookedPeriods.length > 0 && (
+          <div className="text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">Already booked</p>
+            <ul>
+              {car.bookedPeriods.map((p) => (
+                <li key={p.pickupAt}>
+                  {formatIn(p.pickupAt, timezone)} to{" "}
+                  {formatIn(p.returnAt, timezone)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {options.length > 0 && (
           <FormSection title="Add-ons" className="gap-2">
             {options.map((o) => (
@@ -204,7 +218,12 @@ export function BookingForm({
         </div>
 
         <FormError error={form.error} />
-        <SubmitButton pending={form.pending}>Book now</SubmitButton>
+        <SubmitButton
+          pending={form.pending}
+          disabled={quote?.available === false}
+        >
+          Book now
+        </SubmitButton>
       </form>
       {/* Outside the booking form: React bubbles a submit up through the modal's portal. */}
       <SignInModal

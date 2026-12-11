@@ -117,6 +117,8 @@ export type OptionPricingUnit = "PER_BOOKING" | "PER_DAY" | "PER_HOUR";
 // GET /cars/:id
 export interface PublicCarDetail extends PublicCar {
   description: string | null;
+  // Upcoming times the car is taken (ISO).
+  bookedPeriods: { pickupAt: string; returnAt: string }[];
   images: { url: string; altText: string | null }[];
   options: {
     carOptionId: string;
